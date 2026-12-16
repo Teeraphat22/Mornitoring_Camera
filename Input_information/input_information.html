@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เพิ่มข้อมูล Screensaver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/logo.png">
+    <style>
+        :root {
+            --sidebar: #0f1a36;
+            --sidebar-card: #16264a;
+            --blue: #2d5af0;
+            --blue-soft: #eef3ff;
+            --blue-line: #c7d6fb;
+            --bg: #f5f6fa;
+            --border: #e6e9f0;
+            --field: #dfe4ed;
+            --text: #1b2437;
+            --muted: #8a94a6;
+            --preview: #111a30;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: "IBM Plex Sans Thai", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+        svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        /* ---------- Layout ---------- */
+        .app { min-height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+        .main { min-width: 0; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar { background: var(--sidebar); color: #aab5cb; padding: 0 12px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .brand { height: 70px; padding: 0 6px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+        .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: #3568f2; display: grid; place-items: center; color: #fff; }
+        .brand-icon svg.i { width: 17px; height: 17px; }
+        .nav-label { color: #7d89a3; font-size: 10px; margin: 2px 8px 10px; letter-spacing: .4px; text-transform: uppercase; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { height: 38px; display: flex; align-items: center; gap: 11px; padding: 0 12px; color: #aab5cb; text-decoration: none; border-radius: 7px; font-size: 13px; transition: background .15s, color .15s; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a svg.i { width: 16px; height: 16px; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-bottom { margin-top: auto; }
+        .sidebar-status { background: var(--sidebar-card); border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #9fb0cf; }
+        .sidebar-status strong { display: flex; align-items: center; gap: 8px; color: #7de0b0; font-weight: 600; font-size: 12px; margin-bottom: 8px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+        .version { margin: 12px 6px 0; color: #70809f; font-size: 10px; }
+
+        /* ---------- Topbar ---------- */
+        .topbar { height: 70px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 32px; }
+        .topbar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+        .search { position: relative; width: 300px; }
+        .search svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d8aa3; }
+        .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px 0 42px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .search input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+        /* ---------- Content ---------- */
+        .content { padding: 22px 32px 24px; max-width: 1400px; }
+        .back { display: inline-flex; align-items: center; gap: 8px; color: #6b7d9c; text-decoration: none; font-size: 13px; margin-bottom: 14px; }
+        .back svg.i { width: 14px; height: 14px; }
+        .back:hover { color: var(--blue); }
+        .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+        .page-heading h2 { margin: 0 0 8px; font-size: 30px; line-height: 1.25; font-weight: 700; }
+        .page-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+        .filename { height: 32px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 6px; background: #e9edf4; color: #5c6a82; font-size: 13px; font-family: "IBM Plex Mono", Consolas, monospace; white-space: nowrap; }
+
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr) 378px; gap: 18px; align-items: start; }
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+        .card-head { padding: 24px 24px 18px; border-bottom: 1px solid var(--border); }
+        .card-head h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+        .card-head p { margin: 0; color: var(--muted); font-size: 12px; }
+        .card-body { padding: 24px; }
+
+        /* ---------- Form ---------- */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; }
+        .full { grid-column: 1 / -1; }
+        label, .field-label { display: block; margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+        .req { color: #e5484d; }
+        input[type="text"], input[type="number"], input[type="date"], input[type="url"] { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--field); border-radius: 8px; background: #fff; color: var(--text); font: inherit; font-size: 13px; outline: none; transition: border-color .15s, box-shadow .15s; }
+        input::placeholder, textarea::placeholder { color: #a0a9ba; }
+        input:focus, textarea:focus { border-color: #7b9bf6; box-shadow: 0 0 0 3px rgba(45,90,240,.1); }
+
+        .choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; min-height: 44px; }
+        .choice { display: inline-flex !important; align-items: center; gap: 8px; margin: 0 !important; font-weight: 400 !important; font-size: 13px !important; cursor: pointer; }
+        /* checkbox วงกลมตามแบบ */
+        .choice input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid #1b2437; border-radius: 50%; background: #fff center / 12px no-repeat; cursor: pointer; }
+        .choice input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2437' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+        .choice input[type="checkbox"]:focus-visible, .opt input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+        /* Editor */
+        .editor { border: 1px solid var(--field); border-radius: 8px; overflow: hidden; background: #fff; }
+        .editor:focus-within { border-color: #7b9bf6; box-shadow: 0 0 0 3px rgba(45,90,240,.1); }
+        .editor-bar { height: 38px; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: #f6f7fa; }
+        .editor-bar button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #384256; font: inherit; font-size: 13px; cursor: pointer; display: grid; place-items: center; }
+        .editor-bar button:hover { background: #e8ecf4; }
+        .editor-bar .b { font-weight: 700; } .editor-bar .it { font-style: italic; } .editor-bar .u { text-decoration: underline; }
+        .editor textarea { display: block; width: 100%; min-height: 118px; padding: 14px 16px; border: 0; border-radius: 0; resize: vertical; font: inherit; font-size: 14px; line-height: 1.6; color: var(--text); outline: none; box-shadow: none; }
+        .editor textarea:focus { box-shadow: none; }
+        .hint { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+
+        /* รูปภาพประกอบ */
+        .media-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .media-head .field-label { margin: 0; }
+        .seg { display: inline-flex; padding: 3px; background: #f1f3f8; border-radius: 8px; gap: 2px; }
+        .seg .opt { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #6b7690; display: inline-flex; align-items: center; cursor: pointer; margin: 0; }
+        .seg .opt input { position: absolute; opacity: 0; pointer-events: none; }
+        .seg .opt:has(input:checked) { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(15,26,54,.12); }
+        .media-card { display: flex; align-items: center; gap: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+        .thumb { width: 115px; height: 80px; border-radius: 6px; background: #eef1f6; overflow: hidden; display: grid; place-items: center; color: #98a3b8; flex: none; }
+        .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .thumb svg.i { width: 28px; height: 28px; }
+        .media-info { flex: 1; min-width: 0; }
+        .media-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .media-meta { color: #8a94a6; font-size: 12px; margin-bottom: 8px; word-break: break-all; }
+        .media-note { color: #2d5af0; font-size: 12px; }
+        .btn-outline { height: 40px; padding: 0 22px; border: 1px solid var(--field); border-radius: 8px; background: #fff; color: var(--blue); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+        .btn-outline:hover { background: var(--blue-soft); border-color: var(--blue-line); }
+        .file-input-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        .media-wrap { position: relative; }
+
+        /* ---------- Side ---------- */
+        .side { display: flex; flex-direction: column; gap: 18px; }
+        .side .card-head { padding: 24px 24px 18px; }
+        .side .card-body { padding: 22px 24px 24px; }
+        .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .opt-box { height: 42px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 13px; color: #7a869c; cursor: pointer; margin: 0; font-weight: 400; }
+        .opt-box input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid #b7c0d0; border-radius: 50%; background: #fff; cursor: pointer; }
+        .opt-box input:checked { border: 5px solid var(--blue); }
+        .opt-box:has(input:checked) { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue); }
+        .date-field { position: relative; margin-bottom: 22px; }
+        .date-field input { padding-right: 42px; }
+        .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
+        .switch-label strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .switch-label span { color: var(--muted); font-size: 12px; }
+        .switch { position: relative; width: 44px; height: 24px; flex: none; }
+        .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+        .switch i { position: absolute; inset: 0; border-radius: 24px; background: #cfd6e4; transition: background .2s; }
+        .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        .switch input:checked + i { background: var(--blue); }
+        .switch input:checked + i::after { transform: translateX(20px); }
+        .switch input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+        .preview { background: var(--preview); color: #fff; border-radius: 10px; padding: 18px 18px 22px; }
+        .preview .tag { display: block; color: #6f9bff; font-size: 11px; margin-bottom: 16px; }
+        .preview h4 { margin: 0 0 16px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+        .preview p { margin: 0; color: #b5c0d4; font-size: 12px; line-height: 1.75; }
+
+        /* ---------- Action bar ---------- */
+        .actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 14px 10px 20px; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+        .actions .pass { width: 190px; height: 42px; }
+        .actions .note { margin-right: auto; color: var(--muted); font-size: 12px; }
+        .btn { height: 42px; padding: 0 28px; border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-secondary { background: #fff; border: 1px solid var(--field); color: #6b7690; }
+        .btn-secondary:hover { background: #f5f7fb; }
+        .btn-primary { background: var(--blue); border: 1px solid var(--blue); color: #fff; font-weight: 500; min-width: 206px; }
+        .btn-primary:hover { background: #204ad6; }
+        .btn-primary svg.i { width: 18px; height: 18px; stroke-width: 2.2; }
+
+        .alert { padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; font-size: 13px; }
+        .alert-error { background: #fff1f2; color: #b42318; border: 1px solid #fecdd3; }
+        .alert-success { background: #ecfdf3; color: #067647; border: 1px solid #abefc6; }
+
+        .table-card { margin-top: 18px; overflow: hidden; }
+        .table-card .card-head { padding: 20px 24px; }
+        .table-card .card-head h3 { margin: 0; font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+        th { background: #f8fafc; color: #7b8493; font-weight: 600; }
+        .edit-btn, .delete-btn { height: 30px; display: inline-flex; align-items: center; border-radius: 6px; text-decoration: none; font: inherit; font-size: 12px; cursor: pointer; }
+        .edit-btn { background: var(--blue-soft); color: var(--blue); padding: 0 12px; }
+        .delete-btn { background: #fff1f2; color: #c83d45; border: 0; padding: 0 12px; }
+
+
+        /* ---------- รายการที่อัปโหลด ---------- */
+        .table-card .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .table-card .count { height: 26px; padding: 0 12px; border-radius: 13px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+        .table-card td { vertical-align: middle; }
+        .badge { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 10px; border-radius: 12px; background: var(--blue-soft); color: var(--blue); font-size: 11px; font-weight: 600; }
+        .file-cell { display: flex; align-items: center; gap: 12px; min-width: 200px; }
+        .file-cell .thumb { width: 64px; height: 44px; }
+        .file-cell .thumb svg.i { width: 20px; height: 20px; }
+        .file-cell .fname { font-weight: 500; font-size: 13px; word-break: break-all; }
+        .file-cell .fpath { color: var(--muted); font-size: 11px; word-break: break-all; }
+        .desc-cell { max-width: 260px; color: #5b667c; }
+        .table-empty { padding: 36px 24px; text-align: center; color: var(--muted); font-size: 13px; }
+
+        .brand { text-decoration: none; }
+
+        .footer { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding: 0 2px; color: #9aa3b4; font-size: 11px; }
+
+        @media (max-width: 1100px) {
+            .app { grid-template-columns: 170px minmax(0, 1fr); }
+            .layout { grid-template-columns: 1fr; }
+            .side { display: grid; grid-template-columns: 1fr 1fr; }
+            .side .card:last-child { grid-column: auto; }
+        }
+        @media (max-width: 760px) {
+            .app { display: block; }
+            .sidebar { display: none; }
+            .topbar { height: 64px; padding: 0 16px; }
+            .search { display: none; }
+            .content { padding: 18px 14px; }
+            .page-heading { flex-direction: column; }
+            .page-heading h2 { font-size: 24px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .side { display: flex; }
+            .media-card { flex-wrap: wrap; }
+            .actions { flex-wrap: wrap; }
+            .actions .note { width: 100%; }
+            .actions .btn { flex: 1; min-width: 0; }
+        }
+    </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-node" viewBox="0 0 24 24"><path d="M8 5l1.5 2.5M16 5l-1.5 2.5"/><path d="M6.5 14a5.5 5.5 0 0111 0v1.5a5.5 5.5 0 01-11 0z"/><path d="M12 9v12M3.5 14H6.5M17.5 14h3"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.4 2.4 0 114 1.7c-.8.7-1.6 1.1-1.6 2.3M12 16.8v.1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.5-4.5L7 20"/></symbol>
+        <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="12" rx="2.5"/><path d="M16.5 10.5l4-2.5v8l-4-2.5z"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h9"/></symbol>
+    </defs>
+</svg>
+
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="../Index.html">
+            <span class="brand-icon"><svg class="i"><use href="#i-monitor"/></svg></span>
+            <span>MONITOR</span>
+        </a>
+        <div class="nav-label">Content Management</div>
+        <nav class="nav">
+            <a href="../Index.html"><svg class="i"><use href="#i-grid"/></svg>ภาพรวม</a>
+            <a href="../Uploads/Upload.html"><svg class="i"><use href="#i-folder"/></svg>Uploads</a>
+            <a href="../Digital-Clock/Digital-Clock.html"><svg class="i"><use href="#i-clock"/></svg>Digital-Clock</a>
+            <a href="../Digital-Information/Digital-Information.html"><svg class="i"><use href="#i-doc"/></svg>Digital-Information</a>
+            <a href="Input_information.html" class="active"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูล</a>
+            <a href="../Node/Node.html"><svg class="i"><use href="#i-node"/></svg>Node</a>
+            <a href="../Manual/Manual.html"><svg class="i"><use href="#i-help"/></svg>คู่มือการใช้งาน</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <strong><span class="dot"></span>ระบบพร้อมใช้งาน</strong>
+                เชื่อมต่อจอแสดงผลแล้ว
+            </div>
+            <div class="version">Monitor CMS</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1>เพิ่มข้อมูล</h1>
+            <div class="search">
+                <svg class="i"><use href="#i-search"/></svg>
+                <input type="search" placeholder="ค้นหาโฟลเดอร์หรือข้อมูล...">
+            </div>
+        </header>
+
+        <div class="content">
+            <a class="back" href="../Index.html"><svg class="i"><use href="#i-arrow-left"/></svg>กลับไปหน้าภาพรวม</a>
+
+            <div class="page-heading">
+                <div>
+                    <h2>อัปโหลดไฟล์/ลิงก์สำหรับ Screensaver</h2>
+                    <p>กรอกข้อมูลเพื่อเผยแพร่บนหน้าจอนาฬิกา</p>
+                </div>
+            </div>
+
+            <form action="/api/information" method="post" enctype="multipart/form-data" id="mainForm" novalidate>
+                <input type="hidden" name="update_id" id="update_id">
+
+                <div class="layout">
+                    <!-- ============ การ์ดหลัก ============ -->
+                    <section class="card">
+                        <div class="card-head">
+                            <h3>รายละเอียดข้อมูล</h3>
+                            <p>ช่องที่มีเครื่องหมาย <span class="req">*</span> จำเป็นต้องกรอก</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-grid">
+                                <div class="full">
+                                    <label for="screen_ip">ชื่อหน้าจอ <span class="req">*</span></label>
+                                    <select id="screen_ip" name="screen_ip" style="width:100%;padding:10px 12px;border:1px solid #d5dbe8;border-radius:10px;font:inherit;background:#fff;color:inherit">
+                                        <option value="">กำลังโหลดรายชื่อหน้าจอ...</option>
+                                    </select>
+                                    <small id="screenHint" style="display:block;margin-top:6px;color:#667">ข้อมูลที่อัปโหลดจะถูกส่งไปแสดงที่หน้าจอ Raspberry Pi ที่เลือก</small>
+                                </div>
+                                <div class="full">
+                                    <span class="field-label">หมวดหมู่ (เลือกได้มากกว่า 1) <span class="req">*</span></span>
+                                    <div class="choice-row">
+                                    <label class="choice">
+                                        <input type="checkbox" name="type_slide[]" value="MAGNET1">
+                                        MAGNET1
+                                    </label>
+                                    <label class="choice">
+                                        <input type="checkbox" name="type_slide[]" value="MAGNET2">
+                                        MAGNET2
+                                    </label>
+                                    <label class="choice">
+                                        <input type="checkbox" name="type_slide[]" value="MAGNET3">
+                                        MAGNET3
+                                    </label>
+                                    </div>
+                                </div>
+                                <div class="full">
+                                    <label for="title">หัวข้อ <span class="req">*</span></label>
+                                    <input type="text" id="title" name="title" placeholder="หัวข้อที่ต้องการแสดงออกหน้าจอ" required>
+                                </div>
+
+                                <div class="full">
+                                    <label for="display_duration">ระยะเวลาแสดงผล (วินาที) <span class="req">*</span></label>
+                                    <input type="number" id="display_duration" name="display_duration" min="1" placeholder="เช่น 15" required>
+                                </div>
+
+                                <div class="full">
+                                    <label for="description">คำอธิบาย</label>
+                                    <div class="editor">
+                                        <div class="editor-bar" role="toolbar" aria-label="จัดรูปแบบข้อความ">
+                                            <button type="button" class="b" data-tag="b" title="ตัวหนา">B</button>
+                                            <button type="button" class="it" data-tag="i" title="ตัวเอียง">I</button>
+                                            <button type="button" class="u" data-tag="u" title="ขีดเส้นใต้">U</button>
+                                            <button type="button" data-tag="br" title="ขึ้นบรรทัดใหม่"><svg class="i" style="width:15px;height:15px"><use href="#i-list"/></svg></button>
+                                        </div>
+                                        <textarea id="description" name="description" placeholder="ระบุรายละเอียดหรือเนื้อหาของข้อมูล"></textarea>
+                                    </div>
+                                    <p class="hint">เพิ่มข้อความที่ต้องการให้แสดงบนหน้าจอ</p>
+                                </div>
+
+                                <div class="full">
+                                    <div class="media-head">
+                                        <span class="field-label">รูปภาพประกอบ</span>
+                                        <div class="seg" role="radiogroup" aria-label="รูปแบบข้อมูล">
+                                            <label class="opt"><input type="radio" name="input_method" value="upload" checked>อัปโหลดไฟล์</label>
+                                            <label class="opt"><input type="radio" name="input_method" value="link">ใช้ลิงก์ (URL)</label>
+                                        </div>
+                                    </div>
+
+                                    <div id="sec_upload" class="media-wrap">
+                                        <div class="media-card">
+                                            <div class="thumb" id="thumb"><svg class="i"><use href="#i-image"/></svg></div>
+                                            <div class="media-info">
+                                                <div class="media-name" id="fileName">ยังไม่ได้เลือกไฟล์</div>
+                                                <div class="media-meta" id="fileMeta">รองรับ JPG, PNG, GIF, WEBP, PDF, MP4</div>
+                                                <div class="media-note">เมื่อบันทึก รูปภาพนี้จะแสดงใน Uploads</div>
+                                            </div>
+                                            <button type="button" class="btn-outline" id="pickBtn">เลือกไฟล์</button>
+                                        </div>
+                                        <input class="file-input-hidden" type="file" id="media_file" name="media_file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.mp4" tabindex="-1">
+                                    </div>
+
+                                    <div id="sec_link" style="display:none;">
+                                        <input type="url" id="media_link" name="media_link" placeholder="https://example.com/image.jpg">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ============ คอลัมน์ขวา ============ -->
+                    <aside class="side">
+                        <section class="card">
+                            <div class="card-head">
+                                <h3>การเผยแพร่</h3>
+                                <p>กำหนดการแสดงข้อมูลบนหน้าจอ</p>
+                            </div>
+                            <div class="card-body">
+                                <span class="field-label">สถานะ</span>
+                                <div class="status-grid">
+                                    <label class="opt-box"><input type="radio" name="publish_status" value="publish" checked>เผยแพร่ทันที</label>
+                                    <label class="opt-box"><input type="radio" name="publish_status" value="draft">ฉบับร่าง</label>
+                                </div>
+
+                                <label for="start_date">วันที่เริ่มแสดง</label>
+                                <div class="date-field">
+                                    <input type="date" id="start_date" name="start_date" >
+                                </div>
+
+                                <label for="end_date">วันที่สิ้นสุดการแสดงผล</label>
+                                <div class="date-field">
+                                    <input type="date" id="end_date" name="end_date" >
+                                </div>
+
+                                <span class="field-label">วันที่เปิดแสดง (วันในสัปดาห์)</span>
+                                <div class="choice-row" id="dayRow" style="gap:8px 14px;margin-bottom:6px;">
+                                    <label class="choice"><input type="checkbox" name="days[]" value="1">จ.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="2">อ.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="3">พ.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="4">พฤ.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="5">ศ.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="6">ส.</label>
+                                    <label class="choice"><input type="checkbox" name="days[]" value="0">อา.</label>
+                                </div>
+                                <small style="display:block;margin-bottom:22px;color:#667">ไม่เลือกเลย = แสดงทุกวัน</small>
+
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px;">
+                                    <div>
+                                        <label for="start_time">เวลาเปิดสไลด์</label>
+                                        <input type="time" id="start_time" name="start_time">
+                                    </div>
+                                    <div>
+                                        <label for="end_time">เวลาปิดสไลด์</label>
+                                        <input type="time" id="end_time" name="end_time">
+                                    </div>
+                                </div>
+                                <small style="display:block;margin-bottom:0;color:#667">เว้นว่าง = แสดงตลอดวัน · ตั้งข้ามเที่ยงคืนได้ เช่น 22:00 ถึง 06:00</small>
+
+                                <div class="switch-row">
+                                    <div class="switch-label">
+                                        <strong>แสดงบนจอ Monitor</strong>
+                                        <span>จอแสดงผลหลัก</span>
+                                    </div>
+                                    <label class="switch" aria-label="แสดงบนจอ Monitor">
+                                        <input type="checkbox" name="show_on_monitor" value="1" checked>
+                                        <i></i>
+                                    </label>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <div class="card-head" style="border-bottom:0;padding-bottom:6px;">
+                                <h3>ตัวอย่างข้อมูล</h3>
+                                <p>DIGITAL-INFORMATION</p>
+                            </div>
+                            <div class="card-body" style="padding-top:14px;">
+                                <div class="preview">
+                                    <span class="tag">ข่าวประชาสัมพันธ์</span>
+                                    <h4>ประกาศต้อนรับผู้มาติดต่อ</h4>
+                                    <p>ยินดีต้อนรับผู้มาติดต่อทุกท่าน<br>กรุณาลงทะเบียนที่จุดบริการ ชั้น 1 ก่อนเข้าพื้นที่</p>
+                                </div>
+                            </div>
+                        </section>
+                    </aside>
+
+                    <!-- ============ แถบปุ่มด้านล่าง ============ -->
+                    <div class="actions">
+                        <span class="note">ข้อมูลใน Digital-Information • รูปภาพใน Uploads</span>
+                            <input type="password" id="admin_pass" class="pass" placeholder="รหัสผู้ดูแล" autocomplete="off" aria-label="รหัสผู้ดูแล">
+                            <button type="button" class="btn btn-secondary" id="resetBtn">ยกเลิก</button>
+                            <button type="submit" class="btn btn-primary"><svg class="i"><use href="#i-check"/></svg>บันทึกและเผยแพร่</button>
+                        
+                    </div>
+                </div>
+            </form>
+
+            <section class="card table-card" id="uploadedList">
+                <div class="card-head">
+                    <h3>รายการที่อัปโหลดมา</h3>
+                    <span class="count" id="itemCount">0 รายการ</span>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr><th>หมวดหมู่</th><th>หัวข้อ</th><th>คำอธิบาย</th><th>ไฟล์/ลิงก์</th><th>ระยะเวลา</th><th>วันที่เริ่มแสดง</th><th>ดำเนินการ</th></tr>
+                        </thead>
+                        <tbody id="itemRows"></tbody>
+                    </table>
+                </div>
+                <div class="table-empty" id="itemEmpty" style="display:none;">ยังไม่มีรายการที่อัปโหลด</div>
+            </section>
+
+            <footer class="footer">
+                <span>Monitor CMS</span>
+                <span>ตรวจสอบข้อมูลก่อนเผยแพร่บนหน้าจอ</span>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form      = document.getElementById('mainForm');
+    const methods   = form.querySelectorAll('input[name="input_method"]');
+    const secKeep   = document.getElementById('sec_keep');
+    const secUpload = document.getElementById('sec_upload');
+    const secLink   = document.getElementById('sec_link');
+    const fileInput = document.getElementById('media_file');
+    const linkInput = document.getElementById('media_link');
+    let isEditing = false;
+    const passEl = document.getElementById('admin_pass');
+    let savedPass = '';                // จำรหัสไว้ในหน้านี้ (ในหน่วยความจำ) จนกว่าจะปิดหน้า ไม่ต้องกรอกซ้ำ
+    function adminHeaders() {          // ส่งรหัสผู้ดูแลไปกับทุกคำขอที่เขียนข้อมูล (ถ้ายังไม่กรอกในช่อง จะถามตอนบันทึก/ลบ)
+        let pw = passEl.value || savedPass;
+        if (!pw) pw = prompt('กรุณากรอกรหัสผู้ดูแล:') || '';
+        savedPass = pw;
+        return { Accept: 'application/json', 'X-Admin-Pass': pw };
+    }
+    // อ่านผลลัพธ์ JSON; ถ้าไม่ใช่ JSON (เช่นเซิร์ฟเวอร์ตอบหน้า error) ให้แจ้งข้อความที่อ่านออก
+    function readJson(response) {
+        return response.text().then(t => {
+            let data = {};
+            try { data = JSON.parse(t); } catch (e) { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (HTTP ' + response.status + ')'); }
+            if (response.status === 401 || response.status === 429) { savedPass = ''; passEl.value = ''; }   // รหัสผิด → ให้กรอกใหม่
+            return { ok: response.ok && data.ok !== false, data };
+        });
+    }
+
+    // ---- สลับรูปแบบ: ใช้ไฟล์เดิม / อัปโหลด / ลิงก์ ----
+    function currentMethod() {
+        const m = form.querySelector('input[name="input_method"]:checked');
+        return m ? m.value : 'upload';
+    }
+    function toggleMethod() {
+        const m = currentMethod();
+        if (secKeep)   secKeep.style.display   = (m === 'keep')   ? '' : 'none';
+        secUpload.style.display = (m === 'upload') ? '' : 'none';
+        secLink.style.display   = (m === 'link')   ? '' : 'none';
+        fileInput.required = (m === 'upload' && !isEditing);
+        linkInput.required = (m === 'link' && !isEditing);
+        if (m !== 'link')   linkInput.value = '';
+        if (m !== 'upload') { fileInput.value = ''; resetPreview(); }
+    }
+    methods.forEach(r => r.addEventListener('change', toggleMethod));
+    form.querySelectorAll('input[name="type_slide[]"]').forEach(input => {
+        input.addEventListener('change', function () {
+            if (isEditing && input.checked) {
+                form.querySelectorAll('input[name="type_slide[]"]').forEach(other => {
+                    if (other !== input) other.checked = false;
+                });
+            }
+        });
+    });
+
+    // ---- พรีวิวไฟล์ที่เลือก ----
+    const thumb    = document.getElementById('thumb');
+    const nameEl   = document.getElementById('fileName');
+    const metaEl   = document.getElementById('fileMeta');
+    const pickBtn  = document.getElementById('pickBtn');
+    const emptyIcon = thumb.innerHTML;
+    let objUrl = null;
+
+    function resetPreview() {
+        if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+        thumb.innerHTML = emptyIcon;
+        nameEl.textContent = 'ยังไม่ได้เลือกไฟล์';
+        metaEl.textContent = 'รองรับ JPG, PNG, GIF, WEBP, PDF, MP4';
+        pickBtn.textContent = 'เลือกไฟล์';
+    }
+    pickBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', function () {
+        const f = fileInput.files[0];
+        if (!f) { resetPreview(); return; }
+        if (objUrl) URL.revokeObjectURL(objUrl);
+        objUrl = URL.createObjectURL(f);
+        const ext  = (f.name.split('.').pop() || '').toUpperCase();
+        const size = (f.size / 1048576).toFixed(1) + ' MB';
+        nameEl.textContent = f.name;
+        metaEl.textContent = ext + ' • ' + size;
+        pickBtn.textContent = 'เปลี่ยนรูป';
+        if (f.type.startsWith('image/')) {
+            thumb.innerHTML = '';
+            const img = new Image();
+            img.onload = () => { metaEl.textContent = ext + ' • ' + size + ' • ' + img.naturalWidth + ' × ' + img.naturalHeight; };
+            img.src = objUrl; img.alt = 'ตัวอย่างไฟล์';
+            thumb.appendChild(img);
+        } else if (f.type.startsWith('video/')) {
+            thumb.innerHTML = '';
+            const v = document.createElement('video');
+            v.src = objUrl; v.muted = true;
+            thumb.appendChild(v);
+        } else {
+            thumb.innerHTML = '<svg class="i"><use href="#i-doc"/></svg>';
+        }
+    });
+
+    // ---- ปุ่มจัดรูปแบบคำอธิบาย (แทรกแท็ก HTML ลงใน textarea) ----
+    const desc = document.getElementById('description');
+    document.querySelectorAll('.editor-bar button').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const tag = btn.dataset.tag;
+            const s = desc.selectionStart, e = desc.selectionEnd, v = desc.value;
+            const ins = (tag === 'br') ? '<br>' : '<' + tag + '>' + v.slice(s, e) + '</' + tag + '>';
+            desc.value = v.slice(0, s) + ins + v.slice(e);
+            desc.focus();
+            desc.selectionStart = desc.selectionEnd = s + ins.length;
+        });
+    });
+
+    // ---- ปุ่มยกเลิก (โหมดเพิ่มข้อมูล) ----
+    const resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) resetBtn.addEventListener('click', () => { form.reset(); toggleMethod(); });
+
+    // ---- ตรวจสอบก่อนบันทึก ----
+    form.addEventListener('submit', function (event) {
+        if (!isEditing && !screenSel.value) { event.preventDefault(); alert('กรุณาเลือกชื่อหน้าจอ'); return; }
+        if (form.querySelectorAll('input[name="type_slide[]"]:checked').length === 0) {
+            event.preventDefault();
+            alert('กรุณาเลือกหมวดหมู่อย่างน้อย 1 หมวดหมู่');
+            return;
+        }
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+        }
+    });
+
+    const sd = document.getElementById('start_date');
+    if (sd && !sd.value) {
+        const d = new Date();
+        sd.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+
+
+    // ---- เลือกหน้าจอ (ชื่อ + IP ของ Raspberry Pi) ----
+    const screenSel = document.getElementById('screen_ip'), screenHint = document.getElementById('screenHint');
+    let screenList = [];
+    function typeBoxes() { return Array.from(form.querySelectorAll('input[name="type_slide[]"]')); }
+    function applyScreen() {
+        const sc = screenList.find(x => x.ip === screenSel.value);
+        if (sc) typeBoxes().forEach(b => { b.checked = sc.types.indexOf(b.value) >= 0; });
+        if (sc) sc.types.forEach(t => {          // หมวดที่ยังไม่มีช่องให้เลือก → เพิ่มช่องให้เอง
+            if (!typeBoxes().some(b => b.value === t)) {
+                const l = document.createElement('label'); l.className = 'choice';
+                l.innerHTML = '<input type="checkbox" name="type_slide[]" checked> ' + esc(t); l.firstChild.value = t;
+                form.querySelector('.choice-row').appendChild(l);
+            }
+        });
+        screenHint.textContent = sc ? 'จะส่งไปที่ ' + sc.name + ' (' + sc.ip + ') · หมวด ' + sc.types.join(', ') : 'ข้อมูลที่อัปโหลดจะถูกส่งไปแสดงที่หน้าจอ Raspberry Pi ที่เลือก';
+    }
+    screenSel.addEventListener('change', applyScreen);
+    fetch('/api/information/screens', { cache: 'no-store' }).then(r => r.json()).then(j => {
+        screenList = j.screens || [];
+        screenSel.innerHTML = '<option value="">— เลือกชื่อหน้าจอ —</option>' + screenList.map(sc =>
+            '<option value="' + esc(sc.ip) + '"' + (sc.types.length ? '' : ' disabled') + '>' + esc(sc.name) + ' — ' + esc(sc.ip) + (sc.types.length ? '' : ' (ยังไม่ผูกชุดสไลด์)') + '</option>').join('');
+        if (!screenList.length) screenSel.innerHTML = '<option value="">ยังไม่มีหน้าจอที่มี IP</option>';
+    }).catch(() => { screenSel.innerHTML = '<option value="">โหลดรายชื่อหน้าจอไม่ได้</option>'; });
+
+    // ---- รายการที่อัปโหลดมา ----
+    let uploadedItems = [];
+
+    const rowsEl  = document.getElementById('itemRows');
+    const emptyEl = document.getElementById('itemEmpty');
+    const countEl = document.getElementById('itemCount');
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const DAY_TH = { 0: 'อา.', 1: 'จ.', 2: 'อ.', 3: 'พ.', 4: 'พฤ.', 5: 'ศ.', 6: 'ส.' };
+    function schedNote(it) {
+        const parts = [];
+        if (it.start_time || it.end_time) parts.push('เวลา ' + (it.start_time || '00:00') + '–' + (it.end_time || '24:00'));
+        if (it.days_of_week) parts.push(String(it.days_of_week).split(',').map(d => DAY_TH[d]).filter(Boolean).join(' '));
+        return parts.length ? '<br><small style="color:#667">' + esc(parts.join(' · ')) + '</small>' : '';
+    }
+    function fileThumb(path) {
+        const ext = (path.split('?')[0].split('.').pop() || '').toLowerCase();
+        if (['jpg','jpeg','png','gif','webp'].includes(ext)) return '<img src="' + esc(path) + '" alt="" onerror="this.remove()">';
+        if (ext === 'mp4') return '<svg class="i"><use href="#i-video"/></svg>';
+        return '<svg class="i"><use href="#i-doc"/></svg>';
+    }
+    function renderItems() {
+        rowsEl.innerHTML = uploadedItems.map(it => {
+            const cats = String(it.type_slide).split(',').map(c => '<span class="badge">' + esc(c.trim()) + '</span>').join('');
+            const raw  = String(it.file_path || '');
+            const path = /^(https?:)?\/\//i.test(raw) || raw.startsWith('/') ? raw : '/Uploads/' + encodeURI(raw);   // ชื่อไฟล์เปล่า = อยู่ใน Uploads/
+            const name = raw.split('/').pop();
+            return '<tr>' +
+                '<td>' + cats + '</td>' +
+                '<td style="font-weight:500;">' + esc(it.title) + '</td>' +
+                '<td class="desc-cell">' + (esc(it.description) || '-') + '</td>' +
+                '<td><div class="file-cell"><div class="thumb">' + fileThumb(path) + '</div><div><div class="fname">' + esc(name) + '</div><div class="fpath">' + esc(path) + '</div></div></div></td>' +
+                '<td>' + esc(it.display_duration) + ' วินาที</td>' +
+                '<td>' + (esc(it.start_date) || 'ไม่มีกำหนด') + schedNote(it) + '</td>' +
+                '<td style="white-space:nowrap;"><button type="button" class="edit-btn" data-edit="' + esc(it.id) + '">แก้ไข</button> ' +
+                '<button type="button" class="delete-btn" data-del="' + esc(it.id) + '">ลบ</button></td>' +
+                '</tr>';
+        }).join('');
+        emptyEl.style.display = uploadedItems.length ? 'none' : 'block';
+        countEl.textContent = uploadedItems.length + ' รายการ';
+    }
+    rowsEl.addEventListener('click', function (e) {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+            fetch('/api/information?edit_id=' + encodeURIComponent(editBtn.dataset.edit), {
+                cache: 'no-store', headers: { Accept: 'application/json' }
+            })
+                .then(readJson).then(r => {
+                    if (!r.ok) throw new Error(r.data.message || 'ไม่สามารถโหลดข้อมูลได้');
+                    return r.data.data;
+                })
+                .then(item => {
+                    document.getElementById('update_id').value = item.id;
+                    isEditing = true;
+                    toggleMethod();
+                    form.querySelectorAll('input[name="type_slide[]"]').forEach(input => {
+                        input.checked = input.value === item.type_slide;
+                    });
+                    form.elements.title.value = item.title || '';
+                    form.elements.description.value = item.description || '';
+                    form.elements.display_duration.value = item.display_duration || '';
+                    form.elements.start_date.value = item.start_date || '';
+                    form.elements.end_date.value = item.end_date || '';
+                    form.elements.start_time.value = item.start_time || '';
+                    form.elements.end_time.value = item.end_time || '';
+                    const dset = String(item.days_of_week || '').split(',');
+                    form.querySelectorAll('input[name="days[]"]').forEach(c => { c.checked = dset.indexOf(c.value) >= 0; });
+                    form.querySelectorAll('input[name="publish_status"]').forEach(r => { r.checked = r.value === (item.status || 'publish'); });
+                    form.elements.show_on_monitor.checked = item.show_on_monitor !== false;
+                    form.querySelector('.btn-primary').lastChild.textContent = 'บันทึกการแก้ไข';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                })
+                .catch(error => alert(error.message));
+            return;
+        }
+
+        const btn = e.target.closest('[data-del]');
+        if (!btn) return;
+        const by = prompt('กรุณากรอกชื่อผู้ลบ:');
+        if (by === null || by.trim() === '') { alert('ต้องกรอกชื่อผู้ลบ'); return; }
+        if (!confirm('ยืนยันการลบข้อมูล?')) return;
+        const payload = new FormData();
+        payload.append('delete_id', btn.dataset.del);
+        payload.append('deleted_by', by.trim());
+        fetch('/api/information', {
+            method: 'POST',
+            body: payload,
+            headers: adminHeaders()
+        })
+            .then(readJson).then(r => {
+                if (!r.ok) throw new Error(r.data.message || 'ไม่สามารถลบข้อมูลได้');
+                return r.data;
+            })
+            .then(data => {
+                alert(data.message);
+                return loadItems();
+            })
+            .catch(error => alert(error.message));
+    });
+
+    function loadItems() {
+        return fetch('/api/information', { cache: 'no-store', headers: { Accept: 'application/json' } })
+            .then(readJson).then(r => {
+                if (!r.ok) throw new Error(r.data.message || 'ไม่สามารถโหลดข้อมูลได้');
+                return r.data.data;
+            })
+            .then(items => {
+                uploadedItems = Array.isArray(items) ? items : [];
+                renderItems();
+            })
+            .catch(error => {
+                emptyEl.textContent = error.message;
+                emptyEl.style.display = 'block';
+            });
+    }
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (form.querySelectorAll('input[name="type_slide[]"]:checked').length === 0) return;   // ตัวตรวจด้านบนแจ้งเตือนแล้ว
+        if (!form.reportValidity()) return;
+
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: adminHeaders()
+        })
+            .then(readJson).then(r => {
+                if (!r.ok) throw new Error(r.data.message || 'ไม่สามารถบันทึกข้อมูลได้');
+                return r.data;
+            })
+            .then(data => {
+                alert(data.message);
+                form.reset(); screenHint.textContent = 'ข้อมูลที่อัปโหลดจะถูกส่งไปแสดงที่หน้าจอ Raspberry Pi ที่เลือก';
+                document.getElementById('update_id').value = '';
+                isEditing = false;
+                form.querySelector('.btn-primary').lastChild.textContent = 'บันทึกและเผยแพร่';
+                toggleMethod();
+                return loadItems();
+            })
+            .catch(error => alert(error.message));
+    });
+
+    resetBtn.addEventListener('click', () => {
+        document.getElementById('update_id').value = '';
+        isEditing = false;
+        form.querySelector('.btn-primary').lastChild.textContent = 'บันทึกและเผยแพร่';
+        toggleMethod();
+    });
+
+    loadItems();
+
+    toggleMethod();
+});
+
+</script>
+</body>
+</html>

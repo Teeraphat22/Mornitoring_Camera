@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/logo.png">
+    <style>
+        :root {
+            --sidebar: #0f1a36;
+            --sidebar-card: #16264a;
+            --blue: #2d5af0;
+            --blue-soft: #eef3ff;
+            --blue-line: #c7d6fb;
+            --bg: #f5f6fa;
+            --border: #e6e9f0;
+            --field: #dfe4ed;
+            --text: #1b2437;
+            --muted: #8a94a6;
+            --preview: #111a30;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: "IBM Plex Sans Thai", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+        svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        /* ---------- Layout ---------- */
+        .app { min-height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+        .main { min-width: 0; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar { background: var(--sidebar); color: #aab5cb; padding: 0 12px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .brand { height: 70px; padding: 0 6px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+        .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: #3568f2; display: grid; place-items: center; color: #fff; }
+        .brand-icon svg.i { width: 17px; height: 17px; }
+        .nav-label { color: #7d89a3; font-size: 10px; margin: 2px 8px 10px; letter-spacing: .4px; text-transform: uppercase; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { height: 38px; display: flex; align-items: center; gap: 11px; padding: 0 12px; color: #aab5cb; text-decoration: none; border-radius: 7px; font-size: 13px; transition: background .15s, color .15s; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a svg.i { width: 16px; height: 16px; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-bottom { margin-top: auto; }
+        .sidebar-status { background: var(--sidebar-card); border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #9fb0cf; }
+        .sidebar-status strong { display: flex; align-items: center; gap: 8px; color: #7de0b0; font-weight: 600; font-size: 12px; margin-bottom: 8px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+        .version { margin: 12px 6px 0; color: #70809f; font-size: 10px; }
+
+        /* ---------- Topbar ---------- */
+        .topbar { height: 70px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 32px; }
+        .topbar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+        .search { position: relative; width: 300px; }
+        .search svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d8aa3; }
+        .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px 0 42px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .search input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+        
+        .brand { text-decoration: none; }
+        .nav a svg.i { width: 16px; height: 16px; }
+
+
+        .brand { text-decoration: none; }
+        .nav a svg.i { width: 16px; height: 16px; }
+
+        /* ---------- Node ---------- */
+        :root { --green: #0f7a52; --green-dot: #1fa971; --amber: #a35f00; --amber-dot: #b8741a; --red: #c0392b; --red-dot: #d64545; }
+        .content { padding: 24px 32px 24px; max-width: 1400px; }
+        .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+        .eyebrow { color: var(--blue); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+        .sel select:focus { border-color: #7b9bf6; box-shadow: 0 0 0 3px rgba(45,90,240,.1); }
+        .head p { margin: 0; color: var(--muted); font-size: 14px; }
+        .head-right { text-align: right; }
+        .btn { height: 42px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--blue); background: var(--blue); color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+        .btn:hover { background: #204ad6; }
+        .btn svg.i { width: 15px; height: 15px; stroke-width: 2.2; }
+        .btn.busy svg.i { animation: spin 1s linear infinite; }
+        .btn:disabled { opacity: .7; cursor: progress; }
+        .delbtn { margin-top: 14px; width: 100%; height: 38px; border-radius: 8px; border: 1px solid #f1c4c4; background: #fff; color: #c0392b; font: inherit; font-size: 13px; cursor: pointer; }
+        .delbtn:hover { background: #fde7e7; }
+        #delForm { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+        #delForm h3 { margin: 0; font-size: 19px; }
+        #delForm p { margin: 0; font-size: 13px; line-height: 1.7; }
+        #delForm label { font-size: 12px; color: #7b87a1; }
+        #delForm input { height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; font: inherit; font-size: 13px; outline: none; }
+        #delMsg { font-size: 13px; min-height: 18px; color: #c0392b; }
+        #delForm .acts { display: flex; justify-content: flex-end; gap: 10px; }
+        #delForm .btn.danger { background: #c0392b; border-color: #c0392b; }
+        dialog#delDlg { border: 0; border-radius: 14px; padding: 0; width: min(94vw, 420px); box-shadow: 0 20px 60px rgba(17,26,48,.28); color: var(--text); }
+        dialog#delDlg::backdrop { background: rgba(17,26,48,.45); }
+        .btn.ghost { background: #fff; color: var(--blue); }
+        .btn.ghost:hover { background: var(--blue-soft); }
+        .head-right .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+        dialog.adddlg, dialog#addDlg { border: 0; border-radius: 14px; padding: 0; width: min(94vw, 520px); box-shadow: 0 20px 60px rgba(17,26,48,.28); color: var(--text); }
+        dialog#addDlg::backdrop { background: rgba(17,26,48,.45); }
+        #addForm { padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        #addForm h3 { grid-column: 1 / -1; margin: 0; font-size: 19px; }
+        #addForm .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        #addForm .f.w { grid-column: 1 / -1; }
+        #addForm label { font-size: 12px; color: #7b87a1; }
+        #addForm input, #addForm select { height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; font: inherit; font-size: 13px; color: var(--text); background: #fff; min-width: 0; outline: none; }
+        #addForm input:focus, #addForm select:focus { border-color: #7b9bf6; box-shadow: 0 0 0 3px rgba(45,90,240,.1); }
+        #addForm [hidden] { display: none; }
+        #addMsg { grid-column: 1 / -1; font-size: 13px; min-height: 18px; color: #c0392b; }
+        #addMsg.ok { color: #1fa971; }
+        #addForm .acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
+        @media (max-width: 520px) { #addForm { grid-template-columns: 1fr; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .updated { margin-top: 14px; color: var(--muted); font-size: 11px; }
+
+        .filters { display: flex; align-items: center; gap: 14px; padding: 16px 24px; background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filters .lb { color: #7b87a1; font-size: 13px; margin: 0; font-weight: 400; }
+        .sel { position: relative; }
+        .sel select { appearance: none; -webkit-appearance: none; height: 42px; padding: 0 36px 0 16px; border: 1px solid var(--field); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; outline: none; }
+        .sel svg.i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; pointer-events: none; }
+        .sample { margin-left: auto; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 6px; }
+
+        .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+        .stat { position: relative; text-align: left; padding: 18px 22px 20px; background: #fff; border: 1px solid var(--border); border-radius: 12px; font: inherit; color: var(--text); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+        .stat:hover { border-color: var(--blue-line); }
+        .stat.active { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+        .stat:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .stat .lb { display: block; font-size: 13px; color: #4b566c; margin-bottom: 12px; }
+        .stat .num { font-size: 32px; font-weight: 700; line-height: 1; }
+        .stat .sub { margin-left: 12px; font-size: 11px; color: var(--muted); }
+        .stat .d { position: absolute; top: 22px; right: 22px; width: 9px; height: 9px; border-radius: 50%; }
+        .c-blue { color: var(--blue); } .c-green { color: var(--green); } .c-amber { color: var(--amber); } .c-red { color: var(--red); }
+
+        .grid { display: grid; grid-template-columns: minmax(0, 1fr) 378px; gap: 18px; align-items: start; }
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+        .map-card { padding: 24px; }
+        .map-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+        .map-head h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+        .map-head small { color: var(--muted); font-size: 12px; }
+        .north { display: inline-flex; align-items: center; gap: 6px; color: #5b667c; font-size: 12px; }
+        .north svg.i { width: 12px; height: 12px; }
+        .map { background: #f4f6fb; border-radius: 10px; padding: 16px 12px; }
+        .blds { display: grid; grid-template-columns: var(--cols, repeat(3, minmax(0, 1fr))); gap: 12px; align-items: start; }   /* --cols ตั้งจาก JS: อาคารที่มี IP เยอะกว้างขึ้นตามสัดส่วน */
+        .bld-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; margin-bottom: 10px; }
+        .bld-head b { font-size: 13px; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+        .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .p-gray { background: #eceff5; color: #6b7690; }
+        .p-green { background: #e3f6ee; color: var(--green); } .p-amber { background: #fdf0d2; color: var(--amber); } .p-red { background: #fde7e7; color: var(--red); }
+        .area { background: #f4f6fb; border: 2px solid #c9d1e2; border-radius: 4px; padding: 10px 8px 10px; }
+        .area-head { display: flex; justify-content: space-between; font-size: 12px; color: #5b667c; margin-bottom: 10px; }
+        .cells { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+        .blds > div, .grid > * { min-width: 0; }
+        .cell { position: relative; min-width: 0; min-height: 100px; padding: 6px; background: #e6ebf4; border-radius: 3px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; container-type: inline-size; }
+        .cell .zone { position: absolute; top: 6px; left: 6px; right: 6px; font-size: 9px; line-height: 1.3; color: #8a94a6; }
+        .dev { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: opacity .15s; }
+        .dev:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 4px; }
+        .dev .pt { position: relative; display: block; width: 10px; height: 10px; border-radius: 50%; margin: 0 0 10px 4px; }
+        .dev.sel .pt::after { content: ""; position: absolute; inset: -8px; border: 2px solid var(--blue); border-radius: 50%; }
+        .dev .ip { display: block; font-size: clamp(9.5px, 13.5cqw, 13px); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .dev.sel .ip { color: var(--blue); }
+        .dev .nm { display: block; font-size: 9px; line-height: 1.35; color: #8a94a6; margin-top: 2px; overflow-wrap: anywhere; }
+        .dev.dim { opacity: .2; }
+        .st-online { background: var(--green-dot); } .st-warn { background: var(--amber-dot); } .st-offline { background: var(--red-dot); }
+        .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 16px; font-size: 12px; }
+        .legend span { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+        .legend i { width: 8px; height: 8px; border-radius: 50%; }
+        .legend .note { color: var(--muted); font-weight: 400; font-size: 11px; }
+        .empty { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+
+        .detail { padding: 24px; position: sticky; top: 16px; }
+        .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+        .detail-top h3 { margin: 0; font-size: 17px; font-weight: 700; }
+        .big-ip { font-size: 30px; font-weight: 700; color: var(--blue); line-height: 1.1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+        .dname { color: var(--muted); font-size: 13px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .loc { padding: 18px 0; border-bottom: 1px solid var(--border); }
+        .loc .k { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+        .loc .v { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+        .loc .s { font-size: 12px; color: var(--muted); }
+        .rows { padding: 18px 0; border-bottom: 1px solid var(--border); display: grid; gap: 14px; }
+        .row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+        .row .k { color: var(--muted); } .row .v { font-weight: 600; text-align: right; }
+        .pick { margin-top: 16px; padding: 16px; background: var(--blue-soft); border-radius: 8px; }
+        .pick b { display: block; color: var(--blue); font-size: 12px; margin-bottom: 8px; }
+        .pick span { color: #7b87a1; font-size: 11px; }
+
+        .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 0 2px; color: #9aa3b4; font-size: 11px; }
+
+        .nodetitle { margin: 0 0 8px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+
+        /* ---------- Animation ---------- */
+        .reveal { animation: rise .55s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--r, 0) * 70ms); }
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+        .stat.in { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--s, 0) * 70ms + 180ms); }
+        .cell.in { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 28ms + 350ms); }
+        .stat { transition: border-color .15s, box-shadow .15s, transform .15s; }
+        .stat:hover { transform: translateY(-2px); }
+        .cell { transition: background .15s, transform .15s; }
+        .cell:hover { background: #dce4f2; transform: translateY(-2px); }
+        /* จุดสถานะ: วงคลื่นกระจาย (ออนไลน์ช้า / แจ้งเตือนเร็ว / ออฟไลน์กลาง) */
+        .dev .pt::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; opacity: .55; animation: ping 2.6s ease-out infinite; animation-delay: calc(var(--i, 0) * -190ms); }
+        .dev .pt.st-warn::before { animation-duration: 1.4s; }
+        .dev .pt.st-offline::before { animation-duration: 1.9s; }
+        @keyframes ping { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(3); opacity: 0; } }
+        .dev .pt.st-warn { animation: blink 1.4s ease-in-out infinite; }
+        .pill.p-red i { animation: blink 1.2s ease-in-out infinite; }
+        @keyframes blink { 50% { opacity: .4; } }
+        .dev.sel .pt::after { animation: ring 1.8s ease-in-out infinite; }
+        @keyframes ring { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: .55; } }
+        .dev.changed .pt { animation: pop .9s ease-out 2; }
+        @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(2.4); } 100% { transform: scale(1); } }
+        .blds.scanning .pt { animation: scan .7s ease-out infinite; animation-delay: calc(var(--i, 0) * 45ms); }
+        @keyframes scan { 0% { transform: scale(1); } 50% { transform: scale(1.9); } 100% { transform: scale(1); } }
+        .dwrap.swap { animation: swapIn .35s ease-out; }
+        @keyframes swapIn { from { opacity: 0; transform: translateX(10px); } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+        @media (max-width: 1100px) {
+            .app { grid-template-columns: 170px minmax(0, 1fr); }
+            .grid { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 760px) {
+            .app { display: block; }
+            .sidebar { display: none; }
+            .topbar { height: 64px; padding: 0 16px; }
+            .search { display: none; }
+            .content { padding: 18px 14px; }
+            .head { flex-direction: column; }
+            .head-right { text-align: left; }
+            .blds { grid-template-columns: 1fr; }
+            .sample { margin-left: 0; }
+            .footer { flex-direction: column; align-items: flex-start; }
+        }
+
+        /* ---------- Online indicator animation ---------- */
+        .sidebar-status .dot, .pill .dot { position: relative; }
+        .sidebar-status .dot::after, .pill .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: onlinePing 2s ease-out infinite; }
+        @keyframes onlinePing { 0% { transform: scale(1); opacity: .6; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+        .live { display: inline-flex; align-items: center; gap: 6px; }
+        .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #1fa971; animation: onlineBlink 1.2s ease-in-out infinite; }
+        @keyframes onlineBlink { 50% { opacity: .25; } }
+        @media (prefers-reduced-motion: reduce) { .sidebar-status .dot::after, .pill .dot::after, .live::before { animation: none !important; } }
+        .pill.p-green i, .legend i.st-online { position: relative; }
+        .pill.p-green i::after, .stat .d.st-online::after, .legend i.st-online::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: onlinePing 2s ease-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .pill.p-green i::after, .stat .d.st-online::after, .legend i.st-online::after { animation: none !important; } }
+    </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-node" viewBox="0 0 24 24"><path d="M8 5l1.5 2.5M16 5l-1.5 2.5"/><path d="M6.5 14a5.5 5.5 0 0111 0v1.5a5.5 5.5 0 01-11 0z"/><path d="M12 9v12M3.5 14H6.5M17.5 14h3"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.4 2.4 0 114 1.7c-.8.7-1.6 1.1-1.6 2.3M12 16.8v.1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.5-4.5L7 20"/></symbol>
+        <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="12" rx="2.5"/><path d="M16.5 10.5l4-2.5v8l-4-2.5z"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h9"/></symbol>
+    
+        <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.6-5.9M20 4v5h-5"/></symbol>
+    
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    
+        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    </defs>
+</svg>
+
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="../Index.html">
+            <span class="brand-icon"><svg class="i"><use href="#i-monitor"/></svg></span>
+            <span>MONITOR</span>
+        </a>
+        <div class="nav-label">Content Management</div>
+        <nav class="nav">
+            <a href="../Index.html"><svg class="i"><use href="#i-grid"/></svg>ภาพรวม</a>
+            <a href="../Uploads/Upload.html"><svg class="i"><use href="#i-folder"/></svg>Uploads</a>
+            <a href="../Digital-Clock/Digital-Clock.html"><svg class="i"><use href="#i-clock"/></svg>Digital-Clock</a>
+            <a href="../Digital-Information/Digital-Information.html"><svg class="i"><use href="#i-doc"/></svg>Digital-Information</a>
+            <a href="../Input_information/Input_information.html"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูล</a>
+            <a href="Node.html" class="active"><svg class="i"><use href="#i-node"/></svg>Node</a>
+            <a href="#"><svg class="i"><use href="#i-help"/></svg>คู่มือการใช้งาน</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <strong><span class="dot"></span>ระบบพร้อมใช้งาน</strong>
+                เชื่อมต่อจอแสดงผลแล้ว
+            </div>
+            <div class="version">Monitor CMS</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1 id="topTitle">รวม Node</h1>
+            <div class="search">
+                <svg class="i"><use href="#i-search"/></svg>
+                <input type="search" placeholder="ค้นหา IP หรือชื่ออุปกรณ์..." id="searchBox">
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="head reveal" style="--r:0">
+                <div>
+                    <div class="eyebrow">Network Monitoring</div>
+                    <h2 class="nodetitle" id="nodeTitle">รวม Node</h2>
+                    <p>ตำแหน่ง Node และสถานะการเชื่อมต่อในแต่ละอาคาร</p>
+                </div>
+                <div class="head-right">
+                    <div class="btns">
+                        <button type="button" class="btn ghost" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>เพิ่ม IP</button>
+                        <button type="button" class="btn" id="refreshBtn"><svg class="i"><use href="#i-refresh"/></svg>รีเฟรชสถานะ</button>
+                    </div>
+                    <div class="updated" id="updated">-</div>
+                </div>
+            </div>
+
+            <div class="filters reveal" style="--r:1">
+                <label class="lb" for="bldSel">อาคาร</label>
+                <span class="sel"><select id="bldSel"></select><svg class="i"><use href="#i-chevron-down"/></svg></span>
+                <label class="lb" for="stSel">สถานะ</label>
+                <span class="sel"><select id="stSel">
+                    <option value="">ทั้งหมด</option>
+                    <option value="online">Online</option>
+                    <option value="warn">Warning</option>
+                    <option value="offline">Offline</option>
+                </select><svg class="i"><use href="#i-chevron-down"/></svg></span>
+                <span class="sample" id="sampleTag">ข้อมูลและแผนผังตัวอย่าง</span>
+            </div>
+
+            <div class="stats" id="stats"></div>
+
+            <div class="grid">
+                <section class="card map-card reveal" style="--r:3">
+                    <div class="map-head">
+                        <div>
+                            <h3>แผนผังโรงงาน</h3>
+                            <small id="mapSub">-</small>
+                        </div>
+                    </div>
+                    <div class="map">
+                        <div class="blds" id="blds"></div>
+                    </div>
+                    <div class="legend" id="legend"></div>
+                </section>
+
+                <section class="card detail reveal" style="--r:4" id="detail"></section>
+            </div>
+
+            <footer class="footer">
+                <span id="footL">Monitor CMS / รวม Node</span>
+                <span>ผังแสดงตำแหน่งโดยสังเขป · ไม่ใช่มาตราส่วนจริง</span>
+            </footer>
+        </div>
+    </main>
+</div>
+
+
+<dialog id="addDlg">
+    <form id="addForm" method="dialog" autocomplete="off">
+        <h3>เพิ่มIP ใหม่</h3>
+        <div class="f"><label for="fIp">IP *</label><input id="fIp" required placeholder="192.168.1.50" inputmode="decimal"></div>
+        <div class="f"><label for="fName">ชื่อ Pi *</label><input id="fName" required maxlength="80" placeholder="จอแสดงผล C-10"></div>
+        <div class="f"><label for="fBld">อาคาร *</label><select id="fBld"></select></div>
+        <div class="f" id="fBldNewWrap" hidden><label for="fBldNew">ชื่ออาคารใหม่ *</label><input id="fBldNew" maxlength="40"></div>
+        <div class="f"><label for="fArea">โซน / โรง</label><input id="fArea" maxlength="40" placeholder="โรง 6"></div>
+        <div class="f"><label for="fFloor">ชั้น</label><input id="fFloor" maxlength="40" placeholder="ชั้น 1"></div>
+        <div class="f"><label for="fLine">Line</label><input id="fLine" maxlength="60"></div>
+        <div class="f"><label for="fPoint">จุด</label><input id="fPoint" maxlength="40" placeholder="จุดที่ 10"></div>
+        <div class="f"><label for="fPort">พอร์ตตรวจสถานะ (ไม่บังคับ)</label><input id="fPort" inputmode="numeric" placeholder="22"></div>
+        <div class="f w"><label for="fPass">รหัสผู้ดูแล *</label><input id="fPass" type="password" required autocomplete="off"></div>
+        <div id="addMsg" role="status"></div>
+        <div class="acts"><button type="button" class="btn ghost" id="addCancel">ยกเลิก</button><button type="submit" class="btn" id="addSave">บันทึก</button></div>
+    </form>
+</dialog>
+<dialog id="delDlg">
+    <form id="delForm" method="dialog" autocomplete="off">
+        <h3>ลบIPนี้?</h3>
+        <p id="delText"></p>
+        <div><label for="dPass">รหัสผู้ดูแล *</label><input id="dPass" type="password" required autocomplete="off" style="width:100%;box-sizing:border-box"></div>
+        <div id="delMsg" role="status"></div>
+        <div class="acts"><button type="button" class="btn ghost" id="delCancel">ยกเลิก</button><button type="submit" class="btn danger" id="delOk">ลบ</button></div>
+    </form>
+</dialog>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // ==========================================================
+    //  ตั้งค่า
+    //  API_URL    : API ของ backend (Node.js — ดู server.js) ที่คืนรายการ Raspberry Pi พร้อมสถานะจริง
+    //  REFRESH_MS : ดึงสถานะใหม่อัตโนมัติทุกกี่มิลลิวินาที
+    //  ถ้าเรียก API ไม่ได้ (เช่น เปิดไฟล์ตรง ๆ หรือยังไม่ได้รัน server.js) หน้านี้จะใช้ข้อมูลตัวอย่างด้านล่างแทน
+    //  และแสดงป้าย "ข้อมูลและแผนผังตัวอย่าง"
+    // ==========================================================
+    const API_URL = '../api/devices';
+    const REFRESH_MS = 15000;
+    let IS_SAMPLE = true, apiOk = false, everOk = false;
+
+    // ==========================================================
+    //  ข้อมูล Node / Raspberry Pi  (ข้อมูลด้านล่างเป็นตัวอย่าง — แก้เป็น IP จริงได้เลย)
+    //  status: 'online' | 'warn' | 'offline'      cell: ตำแหน่งช่องในผัง (ไม่บังคับ) 0=บนซ้าย 1=บนขวา 2=ล่างซ้าย 3=ล่างขวา แล้วนับต่อลงไปทีละแถว — ถ้าไม่ใส่จะเรียงเติมช่องว่างให้เอง
+    //  เพิ่ม Node ใหม่: เพิ่ม object ใน NODES ในรูปแบบเดียวกัน
+    // ==========================================================
+    const NODES = [
+        {
+            name: 'รวม Node', subnet: '192.168.1.0/24',
+            layout: [
+                { building: 'NPM', area: 'โรง 5' },
+                { building: 'PLM', area: 'โรง 6' },
+                { building: 'HFM', area: 'โรง 7'}
+            ],
+            devices: [
+                { ip: '192.168.1.11', name: 'จอแสดงผล A-01', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', cell: 0, floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 01', status: 'online',  ms: 12,   seen: '10:30:00' },
+                { ip: '192.168.1.12', name: 'จอแสดงผล A-02', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', cell: 3, floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 02', status: 'online',  ms: 15,   seen: '10:30:00' },
+                { ip: '192.168.1.13', name: 'จอแสดงผล A-03', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', cell: 2, floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 03', status: 'online',  ms: 11,   seen: '10:30:00' },
+                { ip: '192.168.1.21', name: 'จอแสดงผล B-01', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', cell: 1, floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 01', status: 'online',  ms: 14,   seen: '10:30:00' },
+                { ip: '192.168.1.22', name: 'จอแสดงผล B-02', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', cell: 2, floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 02', status: 'warn',    ms: 1480, seen: '10:29:48' },
+                { ip: '192.168.1.23', name: 'จอแสดงผล B-03', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', cell: 3, floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 03', status: 'online',  ms: 13,   seen: '10:30:00' },
+                { ip: '192.168.1.31', name: 'จอแสดงผล C-01', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', cell: 0, floor: 'ชั้น 1', line: 'โซนจัดเก็บ',   point: 'จุดที่ 01', status: 'online',  ms: 16,   seen: '10:30:00' },
+                { ip: '192.168.1.32', name: 'จอแสดงผล C-02', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', cell: 3, floor: 'ชั้น 1', line: 'โซนรับ–ส่ง',  point: 'จุดที่ 02', status: 'offline', ms: null, seen: '09:12:40' },
+                { ip: '192.168.1.14', name: 'จอแสดงผล A-04', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 04', status: 'online', ms: 11, seen: '10:30:00' },
+                { ip: '192.168.1.15', name: 'จอแสดงผล A-05', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 05', status: 'online', ms: 12, seen: '10:30:00' },
+                { ip: '192.168.1.16', name: 'จอแสดงผล A-06', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 06', status: 'online', ms: 13, seen: '10:30:00' },
+                { ip: '192.168.1.17', name: 'จอแสดงผล A-07', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 07', status: 'online', ms: 14, seen: '10:30:00' },
+                { ip: '192.168.1.18', name: 'จอแสดงผล A-08', type: 'Digital display', building: 'NPM', area: 'โรงผลิต 1', floor: 'ชั้น 1', line: 'สายการผลิต A', point: 'จุดที่ 08', status: 'online', ms: 15, seen: '10:30:00' },
+                { ip: '192.168.1.24', name: 'จอแสดงผล B-04', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 04', status: 'online', ms: 12, seen: '10:30:00' },
+                { ip: '192.168.1.25', name: 'จอแสดงผล B-05', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 05', status: 'online', ms: 13, seen: '10:30:00' },
+                { ip: '192.168.1.26', name: 'จอแสดงผล B-06', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 06', status: 'offline', ms: null, seen: '08:47:12' },
+                { ip: '192.168.1.27', name: 'จอแสดงผล B-07', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 07', status: 'online', ms: 15, seen: '10:30:00' },
+                { ip: '192.168.1.28', name: 'จอแสดงผล B-08', type: 'Digital display', building: 'PLM', area: 'โรงผลิต 2', floor: 'ชั้น 1', line: 'สายการผลิต B', point: 'จุดที่ 08', status: 'online', ms: 16, seen: '10:30:00' },
+                { ip: '192.168.1.33', name: 'จอแสดงผล C-03', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', floor: 'ชั้น 1', line: 'โซนจัดเก็บ', point: 'จุดที่ 03', status: 'online', ms: 14, seen: '10:30:00' },
+                { ip: '192.168.1.34', name: 'จอแสดงผล C-04', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', floor: 'ชั้น 1', line: 'โซนจัดเก็บ', point: 'จุดที่ 04', status: 'warn', ms: 1620, seen: '10:29:31' },
+                { ip: '192.168.1.35', name: 'จอแสดงผล C-05', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', floor: 'ชั้น 1', line: 'โซนจัดเก็บ', point: 'จุดที่ 05', status: 'online', ms: 16, seen: '10:30:00' },
+                { ip: '192.168.1.36', name: 'จอแสดงผล C-06', type: 'Digital display', building: 'HFM', area: 'คลังสินค้า', floor: 'ชั้น 1', line: 'โซนจัดเก็บ', point: 'จุดที่ 06', status: 'online', ms: 17, seen: '10:30:00' }
+            ]
+        }
+    ];
+
+    const STATUS = {
+        online:  { label: 'Online', sub: 'เชื่อมต่อปกติ',     dot: 'st-online',  tone: 'c-green', pill: 'p-green' },
+        warn:    { label: 'Warning', sub: 'ตอบสนองช้า',      dot: 'st-warn',    tone: 'c-amber', pill: 'p-amber' },
+        offline: { label: 'Offline', sub: 'ไม่พบการเชื่อมต่อ', dot: 'st-offline', tone: 'c-red',   pill: 'p-red' }
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const pad2 = n => String(n).padStart(2, '0');
+
+    let nodeIdx = 0, bldFilter = '', stFilter = '', query = '', selectedIp = null;
+    let animateIn = true, lastDetailIp = null;
+    const changedIps = new Set(), lastCounts = {};
+    const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // นับตัวเลขขึ้น/ลงแบบเคลื่อนไหว
+    function countUp(el, to, key) {
+        const from = lastCounts[key] != null ? lastCounts[key] : 0;
+        lastCounts[key] = to;
+        if (from === to || REDUCED) { el.textContent = to; return; }
+        const t0 = performance.now(), dur = 650;
+        const step = () => {
+            const p = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(from + (to - from) * e);
+            if (p < 1) requestAnimationFrame(step);
+        };
+        step();
+    }
+    let stamp = new Date();
+    const node = () => NODES[nodeIdx];
+
+    function bldStatusPill(list) {
+        if (!list.length) return '<span class="pill p-gray"><i></i>Don\'t have data</span>';
+        if (list.some(d => d.status === 'offline')) return '<span class="pill p-red"><i></i>Offline</span>';
+        if (list.some(d => d.status === 'warn'))    return '<span class="pill p-amber"><i></i>Warning</span>';
+        return '<span class="pill p-green"><i></i>Online</span>';
+    }
+    function matches(d) {
+        if (stFilter && d.status !== stFilter) return false;
+        if (query && !(d.ip + ' ' + d.name).toLowerCase().includes(query)) return false;
+        return true;
+    }
+    function fmtStamp(d) {
+        return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' น.';
+    }
+
+    function render() {
+        const n = node();
+        document.title = n.name;
+        $('topTitle').textContent = n.name;
+        $('nodeTitle').textContent = n.name;
+        $('footL').textContent = 'Monitor CMS / ' + n.name;
+        $('mapSub').textContent = n.subnet ? n.name + ' / ' + n.subnet : n.name;
+        $('sampleTag').style.display = IS_SAMPLE ? '' : 'none';
+        $('updated').textContent = (apiOk ? 'ตรวจสอบล่าสุด ' : (everOk ? 'เชื่อมต่อ backend ไม่ได้ · ข้อมูลเมื่อ ' : 'ข้อมูลตัวอย่าง · โหลดเมื่อ ')) + fmtStamp(stamp);
+
+        // ตัวเลือก
+        const blds = n.layout.map(l => l.building);
+        $('bldSel').innerHTML = '<option value="">ทุกอาคาร (' + blds.length + ')</option>' + blds.map(b => '<option value="' + esc(b) + '"' + (b === bldFilter ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+        $('stSel').value = stFilter;
+
+        const scope = n.devices.filter(d => !bldFilter || d.building === bldFilter);
+        const count = s => scope.filter(d => d.status === s).length;
+        if (!scope.some(d => d.ip === selectedIp)) selectedIp = scope.length ? scope[0].ip : null;
+
+        // การ์ดสรุป
+        const cards = [
+            { key: '',        label: 'IP ทั้งหมด', num: scope.length,    sub: (bldFilter ? 1 : blds.length) + ' อาคาร', tone: 'c-blue', dot: '' },
+            { key: 'online',  label: 'Online',   num: count('online'),  sub: STATUS.online.sub,  tone: 'c-green', dot: 'st-online' },
+            { key: 'warn',    label: 'Warning', num: count('warn'),    sub: STATUS.warn.sub,    tone: 'c-amber', dot: 'st-warn' },
+            { key: 'offline', label: 'Offline',   num: count('offline'), sub: STATUS.offline.sub, tone: 'c-red',   dot: 'st-offline' }
+        ];
+        $('stats').innerHTML = cards.map((c, ci) =>
+            '<button type="button" class="stat' + (animateIn ? ' in' : '') + (stFilter === c.key && c.key ? ' active' : '') + '" style="--s:' + ci + '" data-st="' + c.key + '">' +
+                '<span class="lb">' + c.label + '</span>' +
+                '<span class="num ' + c.tone + '" data-key="' + (c.key || 'all') + '" data-to="' + c.num + '">' + c.num + '</span><span class="sub">' + esc(c.sub) + '</span>' +
+                (c.dot ? '<i class="d ' + c.dot + '"></i>' : '') +
+            '</button>').join('');
+        $('stats').querySelectorAll('.num').forEach(el => countUp(el, Number(el.dataset.to), el.dataset.key));
+
+        // แผนผัง
+        const shown = n.layout.filter(l => !bldFilter || l.building === bldFilter);
+        // จัดผังอัตโนมัติ: อาคารที่มี IP เยอะ → แบ่งหลายคอลัมน์ในอาคาร และกว้างขึ้นตามสัดส่วน ให้ความสูงของทุกอาคารใกล้เคียงกัน
+        //   (เลือกอาคารเดียว → ใช้ได้เต็มความกว้าง จึงแบ่งคอลัมน์ได้มากขึ้น)
+        const colsFor = c => shown.length === 1 ? (c <= 8 ? 4 : 6) : (c <= 8 ? 2 : c <= 15 ? 3 : 4);
+        const plan = shown.map(l => { const list = n.devices.filter(d => d.building === l.building); return { l, list, cols: colsFor(list.length) }; });
+        $('blds').style.setProperty('--cols', plan.length ? plan.map(p => 'minmax(0, ' + p.cols + 'fr)').join(' ') : 'minmax(0, 1fr)');
+        let gi = 0;
+        $('blds').innerHTML = plan.length ? plan.map(({ l, list, cols }) => {
+            let cells = '';
+            const slots = [];
+            if (cols === 2) {       // 2 คอลัมน์: ใช้ "cell" ในไฟล์กำหนดตำแหน่งได้ (0=บนซ้าย 1=บนขวา 2=ล่างซ้าย ...)
+                list.forEach(d => { if (d.cell != null) slots[d.cell] = d; });
+                list.forEach(d => { if (d.cell == null) { let k = 0; while (slots[k]) k++; slots[k] = d; } });
+            } else {                // หลายคอลัมน์: เรียงตามลำดับในไฟล์ (ไม่ใช้ cell)
+                list.forEach((d, k) => { slots[k] = d; });
+            }
+            const zoneMax = l.zones ? Math.max(...Object.keys(l.zones).map(Number)) + 1 : 0;
+            const total = Math.ceil(Math.max(slots.length, zoneMax, 4) / cols) * cols;
+            for (let c = 0; c < total; c++) {
+                const d = slots[c];
+                let inner = '';
+                if (l.zones && l.zones[c]) inner += '<span class="zone">' + esc(l.zones[c]) + '</span>';
+                if (d) {
+                    const suffix = d.status === 'warn' ? ' · ช้า' : d.status === 'offline' ? ' · ออฟไลน์' : '';
+                    inner += '<button type="button" class="dev' + (d.ip === selectedIp ? ' sel' : '') + (matches(d) ? '' : ' dim') + (changedIps.has(d.ip) ? ' changed' : '') + '" data-ip="' + esc(d.ip) + '" title="' + esc(d.ip + ' — ' + STATUS[d.status].label) + '">' +
+                        '<i class="pt ' + STATUS[d.status].dot + '"></i><span class="ip">' + esc(d.ip) + '</span><span class="nm">' + esc(d.name + suffix) + '</span></button>';
+                }
+                cells += '<div class="cell' + (animateIn ? ' in' : '') + '" style="--i:' + (gi++) + '">' + inner + '</div>';
+            }
+            return '<div><div class="bld-head"><b>' + esc(l.building) + '</b>' + bldStatusPill(list) + '</div>' +
+                '<div class="area"><div class="area-head"><span>' + esc(l.area) + '</span><span>' + list.length + ' IP</span></div><div class="cells" style="grid-template-columns:repeat(' + cols + ', minmax(0, 1fr))">' + cells + '</div></div></div>';
+        }).join('') : '<div class="empty" style="grid-column:1/-1">ไม่พบอาคาร</div>';
+
+        $('legend').innerHTML =
+            '<span class="c-green"><i class="st-online"></i>online ' + count('online') + '</span>' +
+            '<span class="c-amber"><i class="st-warn"></i>Warning ' + count('warn') + '</span>' +
+            '<span class="c-red"><i class="st-offline"></i>Offline ' + count('offline') + '</span>' +
+            '<span class="note">วงสีน้ำเงิน = IP ที่เลือก</span>';
+
+        renderDetail();
+        animateIn = false;
+        changedIps.clear();
+    }
+
+    function renderDetail() {
+        const n = node();
+        const d = n.devices.find(x => x.ip === selectedIp);
+        if (!d) { lastDetailIp = null; $('detail').innerHTML = '<div class="empty">' + (n.devices.length ? 'เลือก IP บนแผนผังเพื่อดูรายละเอียด' : 'ยังไม่มีข้อมูล IP ใน ' + esc(n.name)) + '</div>'; return; }
+        const s = STATUS[d.status];
+        const order = n.devices.filter(x => x.building === d.building).findIndex(x => x.ip === d.ip) + 1;
+        const sub = [d.floor, d.line, d.point].filter(Boolean).join(' · ');
+        const swap = d.ip !== lastDetailIp ? ' swap' : '';
+        lastDetailIp = d.ip;
+        $('detail').innerHTML = '<div class="dwrap' + swap + '">' +
+            '<div class="detail-top"><h3>รายละเอียด IP</h3><span class="pill ' + s.pill + '"><i></i>' + s.label + '</span></div>' +
+            '<div class="big-ip">' + esc(d.ip) + '</div>' +
+            '<div class="dname">' + esc(d.name) + '</div>' +
+            '<div class="loc"><div class="k">ตำแหน่งติดตั้ง</div><div class="v">' + esc(d.building + ' / ' + d.area) + '</div><div class="s">' + esc(sub) + '</div></div>' +
+            '<div class="rows">' +
+                '<div class="row"><span class="k">กลุ่ม</span><span class="v">' + esc(n.name) + '</span></div>' +
+                '<div class="row"><span class="k">ประเภท</span><span class="v">' + esc(d.type || '-') + '</span></div>' +
+                '<div class="row"><span class="k">สถานะ</span><span class="v ' + s.tone + '">' + s.sub + '</span></div>' +
+                '<div class="row"><span class="k">เวลาตอบสนอง</span><span class="v">' + (d.ms != null ? esc(d.ms) + ' ms' : '—') + '</span></div>' +
+                '<div class="row"><span class="k">ตรวจพบล่าสุด</span><span class="v">' + (d.seen ? esc(d.seen) + ' น.' : '—') + '</span></div>' +
+            '</div>' +
+            '<div class="pick"><b>ตำแหน่งที่เลือกบนแผนผัง</b><span>' + esc(d.building) + ' · IP ลำดับที่ ' + pad2(order) + '</span></div>' +
+            '<button type="button" class="delbtn" data-ip="' + esc(d.ip) + '" data-name="' + esc(d.name) + '">ลบ IP นี้</button></div>';
+    }
+
+    // ---- เหตุการณ์ ----
+    $('blds').addEventListener('click', e => { const b = e.target.closest('.dev'); if (b) { selectedIp = b.dataset.ip; render(); } });
+    $('stats').addEventListener('click', e => {
+        const b = e.target.closest('.stat'); if (!b) return;
+        stFilter = (b.dataset.st === stFilter) ? '' : b.dataset.st;
+        render();
+    });
+    $('bldSel').addEventListener('change', e => { bldFilter = e.target.value; render(); });
+    $('stSel').addEventListener('change', e => { stFilter = e.target.value; render(); });
+    $('searchBox').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+    $('searchBox').addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || !query) return;
+        let ni = nodeIdx, hit = node().devices.find(matches);
+        for (let k = 0; k < NODES.length && !hit; k++) { hit = NODES[k].devices.find(matches); if (hit) ni = k; }
+        if (hit) { nodeIdx = ni; selectedIp = hit.ip; bldFilter = ''; render(); }
+    });
+
+    // ---- ดึงรายการและสถานะจริงจาก backend ----
+    async function loadDevices(force) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        try {
+            const r = await fetch(API_URL + (force ? '?refresh=1' : ''), { cache: 'no-store', signal: ctrl.signal });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const data = await r.json();
+            if (!Array.isArray(data.devices)) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+            const n = node(), before = {};
+            n.devices.forEach(d => { before[d.ip] = d.status; });
+            if (data.name) n.name = data.name;
+            if (data.subnet !== undefined) n.subnet = data.subnet;
+            if (Array.isArray(data.layout) && data.layout.length) n.layout = data.layout;
+            n.devices = data.devices;
+            if (apiOk) n.devices.forEach(d => { if (before[d.ip] && before[d.ip] !== d.status) changedIps.add(d.ip); });   // สถานะเปลี่ยน → จุดเด้งให้เห็น
+            IS_SAMPLE = false; apiOk = true; everOk = true;
+            stamp = data.updatedAt ? new Date(data.updatedAt) : new Date();
+        } catch (err) {
+            apiOk = false;                     // ไม่มี backend → ใช้ข้อมูลตัวอย่าง (หรือข้อมูลล่าสุดที่เคยได้)
+            if (!everOk) stamp = new Date();
+        } finally { clearTimeout(timer); }
+        render();
+    }
+
+    $('refreshBtn').addEventListener('click', async function () {
+        const btn = this;
+        btn.disabled = true; btn.classList.add('busy'); $('blds').classList.add('scanning');
+        await Promise.all([loadDevices(true), new Promise(r => setTimeout(r, 900))]);
+        btn.disabled = false; btn.classList.remove('busy'); $('blds').classList.remove('scanning');
+        if (!apiOk) { animateIn = true; render(); }   // ไม่มี backend → เล่นแอนิเมชันเข้าใหม่เฉย ๆ
+    });
+
+    // ---- เพิ่มจอผ่านหน้าเว็บ (POST ../api/devices/add ต้องใส่รหัสผู้ดูแล = MONITOR_ADMIN_PASS ใน .env) ----
+    (function () {
+        const dlg = $('addDlg'), form = $('addForm'), msg = $('addMsg'), bld = $('fBld');
+        const NEW = '__new__';
+        function fillBuildings() {
+            const seen = [], opts = [];
+            (node().layout || []).forEach(l => { if (l && l.building && seen.indexOf(l.building) < 0) seen.push(l.building); });
+            (node().devices || []).forEach(d => { if (d.building && seen.indexOf(d.building) < 0) seen.push(d.building); });
+            seen.forEach(b => opts.push('<option>' + b.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</option>'));
+            opts.push('<option value="' + NEW + '">+ อาคารใหม่…</option>');
+            bld.innerHTML = opts.join('');
+            if (bldFilter && seen.indexOf(bldFilter) >= 0) bld.value = bldFilter;
+            syncBld();
+        }
+        function areaOf(b) { const l = (node().layout || []).find(x => x && x.building === b); return l && l.area ? l.area : ''; }
+        function syncBld() {
+            const isNew = bld.value === NEW;
+            $('fBldNewWrap').hidden = !isNew; $('fBldNew').required = isNew;
+            if (!isNew && !$('fArea').dataset.touched) $('fArea').value = areaOf(bld.value);
+        }
+        bld.addEventListener('change', syncBld);
+        $('fArea').addEventListener('input', function () { this.dataset.touched = '1'; });
+        $('addBtn').addEventListener('click', () => {
+            form.reset(); delete $('fArea').dataset.touched; msg.textContent = ''; msg.className = '';
+            fillBuildings(); dlg.showModal(); $('fIp').focus();
+        });
+        $('addCancel').addEventListener('click', () => dlg.close());
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const save = $('addSave');
+            msg.className = ''; msg.textContent = '';
+            const body = {
+                ip: $('fIp').value.trim(), name: $('fName').value.trim(),
+                building: bld.value === NEW ? $('fBldNew').value.trim() : bld.value,
+                area: $('fArea').value.trim(), floor: $('fFloor').value.trim(), line: $('fLine').value.trim(),
+                point: $('fPoint').value.trim(), port: $('fPort').value.trim()
+            };
+            save.disabled = true;
+            try {
+                const r = await fetch('../api/devices/add', { method: 'POST', cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Pass': $('fPass').value }, body: JSON.stringify(body) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok || !j.ok) throw new Error(j.message || ('HTTP ' + r.status));
+                msg.className = 'ok'; msg.textContent = 'เพิ่มแล้ว';
+                selectedIp = body.ip; bldFilter = '';
+                await loadDevices(true);
+                setTimeout(() => dlg.close(), 500);
+            } catch (err) { msg.textContent = err.message; }
+            finally { save.disabled = false; }
+        });
+    })();
+
+    // ---- ลบจอ (POST ../api/devices/delete) ----
+    (function () {
+        const dlg = $('delDlg'), msg = $('delMsg');
+        let delIp = '';
+        $('detail').addEventListener('click', e => {
+            const b = e.target.closest('.delbtn'); if (!b) return;
+            delIp = b.dataset.ip; msg.textContent = ''; $('dPass').value = '';
+            $('delText').textContent = 'ลบ ' + delIp + ' (' + b.dataset.name + ') ออกจากรายการ ระบบสำรอง devices.json ไว้ให้ก่อนลบ';
+            dlg.showModal(); $('dPass').focus();
+        });
+        $('delCancel').addEventListener('click', () => dlg.close());
+        $('delForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const ok = $('delOk'); ok.disabled = true; msg.textContent = '';
+            try {
+                const r = await fetch('../api/devices/delete', { method: 'POST', cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json', 'X-Admin-Pass': $('dPass').value }, body: JSON.stringify({ ip: delIp }) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok || !j.ok) throw new Error(j.message || ('HTTP ' + r.status));
+                selectedIp = null;
+                dlg.close();
+                await loadDevices(true);
+            } catch (err) { msg.textContent = err.message; }
+            finally { ok.disabled = false; }
+        });
+    })();
+
+    $('blds').innerHTML = '<div class="empty" style="grid-column:1/-1">กำลังโหลดข้อมูล…</div>';
+    loadDevices(false);
+    setInterval(() => { if (!document.hidden) loadDevices(false); }, REFRESH_MS);
+});
+</script>
+</body>
+</html>

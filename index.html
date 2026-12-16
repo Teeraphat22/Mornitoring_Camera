@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวม Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar: #0f1a36;
+            --sidebar-card: #16264a;
+            --blue: #2d5af0;
+            --blue-soft: #eef3ff;
+            --blue-line: #c7d6fb;
+            --bg: #f5f6fa;
+            --border: #e6e9f0;
+            --field: #dfe4ed;
+            --text: #1b2437;
+            --muted: #8a94a6;
+            --preview: #111a30;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: "IBM Plex Sans Thai", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+        svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        /* ---------- Layout ---------- */
+        .app { min-height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+        .main { min-width: 0; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar { background: var(--sidebar); color: #aab5cb; padding: 0 12px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+        .brand { height: 70px; padding: 0 6px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: .2px; text-decoration: none; }
+        .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: #3568f2; display: grid; place-items: center; color: #fff; }
+        .brand-icon svg.i { width: 17px; height: 17px; }
+        .nav-label { color: #7d89a3; font-size: 10px; margin: 2px 8px 10px; letter-spacing: .4px; text-transform: uppercase; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { height: 38px; display: flex; align-items: center; gap: 11px; padding: 0 12px; color: #aab5cb; text-decoration: none; border-radius: 7px; font-size: 13px; transition: background .15s, color .15s; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a svg.i { width: 16px; height: 16px; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-bottom { margin-top: auto; }
+        .sidebar-status { background: var(--sidebar-card, #16264a); border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #9fb0cf; margin-bottom: 10px; }
+        .sidebar-status strong { display: flex; align-items: center; gap: 8px; color: #7de0b0; font-weight: 600; font-size: 12px; margin-bottom: 8px; }
+        .sidebar-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; position: relative; }
+        .sidebar-status .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: sbPing 2s ease-out infinite; }
+        @keyframes sbPing { 0% { transform: scale(1); opacity: .6; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .sidebar-status .dot::after { animation: none !important; } }
+        .version { margin: 12px 6px 0; color: #70809f; font-size: 10px; }
+
+        /* ---------- Topbar ---------- */
+        .topbar { height: 70px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 32px; }
+        .topbar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+        .search { position: relative; width: 300px; }
+        .search svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d8aa3; }
+        .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px 0 42px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .search input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+        /* ---------- Content ---------- */
+        .content { padding: 28px 32px 24px; max-width: 1400px; }
+        .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+        .eyebrow { color: var(--blue); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 12px; }
+        .page-heading h2 { margin: 0 0 10px; font-size: 32px; line-height: 1.25; font-weight: 700; }
+        .page-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+        .btn { height: 46px; padding: 0 28px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+        .btn-primary { background: var(--blue); border: 1px solid var(--blue); color: #fff; }
+        .btn-primary:hover { background: #204ad6; }
+        .btn svg.i { width: 18px; height: 18px; stroke-width: 2.2; }
+
+        .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+        .section-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
+        .section-head span { color: var(--muted); font-size: 13px; padding-right: 20px; }
+
+        .folders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
+        .folder { display: block; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: box-shadow .15s, border-color .15s, transform .15s; }
+        .folder:hover { border-color: var(--blue-line); box-shadow: 0 6px 18px rgba(15,26,54,.07); transform: translateY(-1px); }
+        .folder-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+        .ficon { width: 54px; height: 54px; border-radius: 12px; display: grid; place-items: center; }
+        .ficon svg.i { width: 28px; height: 28px; stroke-width: 1.6; }
+        .ficon.yellow { background: #fdf3dc; color: #f0a52b; }
+        .ficon.blue   { background: #e8efff; color: #2d5af0; }
+        .ficon.green  { background: #e3f6ee; color: #1fa971; }
+        .folder-top > svg.i { width: 18px; height: 18px; color: #6b7d9c; }
+        .folder h4 { margin: 0 0 8px; font-size: 21px; font-weight: 700; }
+        .folder p { margin: 0 0 20px; color: var(--muted); font-size: 12px; }
+        .nodecard { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 26px; transition: box-shadow .15s, border-color .15s, transform .15s; }
+        .nodecard:hover { border-color: var(--blue-line); box-shadow: 0 6px 18px rgba(15,26,54,.07); transform: translateY(-1px); }
+        .nodecard.has-off { border-color: #f1c4c4; }
+        .nodecard .nc-ico { width: 54px; height: 54px; border-radius: 12px; background: #f1ecff; color: #7a55e8; display: grid; place-items: center; flex: none; }
+        .nodecard .nc-ico svg.i { width: 24px; height: 24px; }
+        .nodecard .nc-text { flex: 1 1 220px; min-width: 0; }
+        .nodecard h4 { margin: 0 0 6px; font-size: 21px; font-weight: 700; }
+        .nodecard .nc-text p { margin: 0; color: var(--muted); font-size: 12px; }
+        .nc-stats { display: flex; gap: 28px; flex-wrap: wrap; }
+        .nc-stat b { display: block; font-size: 26px; font-weight: 700; line-height: 1.1; }
+        .nc-stat span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-top: 4px; }
+        .nc-stat i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .nc-stat.on i { background: #1fa971; } .nc-stat.wa i { background: #e0a21a; } .nc-stat.off i { background: #e5484d; }
+        .nc-stat.off.bad b { color: #e5484d; }
+        .nodecard .nc-go { display: inline-flex; align-items: center; gap: 8px; color: var(--blue); font-size: 13px; font-weight: 500; white-space: nowrap; }
+        .nodecard .nc-go svg.i { width: 16px; height: 16px; }
+        .bottom { display: grid; grid-template-columns: minmax(0, 1fr) 378px; gap: 18px; align-items: start; }
+        .bottom > .card { min-width: 0; }
+        .mcard-head { padding: 24px 24px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .mcard-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
+        .mcard-head .meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+        .mbtn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: #4b566c; cursor: pointer; font-size: 13px; line-height: 1; }
+        .mbtn:hover { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-line); }
+        .mstage { position: relative; margin: 0 24px; aspect-ratio: 16 / 9; background: #111a30; border-radius: 10px; overflow: hidden; }
+        .mslide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+        .mslide.on { opacity: 1; pointer-events: auto; }
+        .mslide img, .mslide video { width: 100%; height: 100%; object-fit: contain; background: #111a30; }
+        .mslide.audio { color: #d6e0f5; gap: 12px; padding: 16px; text-align: center; }
+        .mslide.audio .note { font-size: 46px; line-height: 1; }
+        .mslide.audio .nm { font-size: 14px; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mslide.audio audio { width: min(100%, 340px); height: 36px; }
+        .mmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9fb0d0; font-size: 14px; padding: 16px; text-align: center; }
+        .mbar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--blue); width: 0; }
+        .mfoot { padding: 14px 24px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .mcap { font-size: 13px; color: #4b566c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .mdots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; }
+        .mdots i { width: 7px; height: 7px; border-radius: 50%; background: #d3d9e6; cursor: pointer; }
+        .mdots i.on { background: var(--blue); }
+        @media (max-width: 1100px) { .bottom { grid-template-columns: minmax(0, 1fr); } }
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+        .card-head { padding: 24px 24px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .card-head h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+        .screen { margin: 0 24px; background: #111a30; color: #fff; border-radius: 10px; padding: 20px 20px 16px; }
+        .screen .label { font-size: 11px; color: #b5c0d4; letter-spacing: .3px; margin-bottom: 42px; }
+        .screen .time { font-size: 54px; line-height: 1.1; font-weight: 600; letter-spacing: 1px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+        .screen .date { font-size: 14px; color: #dbe3f2; margin-bottom: 22px; }
+        .screen .zone { border-top: 1px solid rgba(255,255,255,.12); padding-top: 14px; display: flex; justify-content: space-between; font-size: 11px; color: #b5c0d4; }
+        .live-foot { display: flex; align-items: center; padding: 18px 24px 22px; font-size: 12px; color: var(--muted); }
+        .live-foot .upd { display: inline-flex; align-items: flex-start; gap: 10px; min-width: 0; }
+        .live-foot .upd svg.i { width: 16px; height: 16px; color: var(--blue); }
+        .live-foot .upd > span { overflow-wrap: anywhere; }
+        .live-foot.err .upd, .live-foot.err .upd svg.i { color: #d6453d; }
+        .footer { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; padding: 0 2px; color: #9aa3b4; font-size: 11px; }
+
+        @media (max-width: 1100px) {
+            .app { grid-template-columns: 170px minmax(0, 1fr); }
+            .bottom { justify-content: flex-start; }
+        }
+        @media (max-width: 900px) { .folders { grid-template-columns: 1fr; } }
+        @media (max-width: 760px) {
+            .app { display: block; }
+            .sidebar { display: none; }
+            .topbar { height: 64px; padding: 0 16px; }
+            .search { display: none; }
+            .content { padding: 18px 14px; }
+            .page-heading { flex-direction: column; }
+            .page-heading h2 { font-size: 26px; }
+            .screen .time { font-size: 40px; }
+        }
+
+        /* ---------- Search results ---------- */
+        .search-results { position: absolute; top: 46px; right: 0; width: 400px; max-height: 380px; overflow-y: auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(15,26,54,.14); padding: 6px; z-index: 60; }
+        .search-results[hidden] { display: none; }
+        .sr-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--text); text-decoration: none; }
+        .sr-item.on, .sr-item:hover { background: var(--blue-soft); }
+        .search .sr-item svg.i { position: static; transform: none; width: 18px; height: 18px; color: #7d8aa3; }
+        .sr-item.on svg.i { color: var(--blue); }
+        .sr-item .t { flex: 1; min-width: 0; }
+        .sr-item b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sr-item .t span { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sr-item em { font-style: normal; font-size: 10px; color: var(--muted); background: #eef1f6; padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+        .sr-item mark { background: #fff1b8; color: inherit; border-radius: 2px; padding: 0 1px; }
+        .sr-empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-node" viewBox="0 0 24 24"><path d="M8 5l1.5 2.5M16 5l-1.5 2.5"/><path d="M6.5 14a5.5 5.5 0 0111 0v1.5a5.5 5.5 0 01-11 0z"/><path d="M12 9v12M3.5 14H6.5M17.5 14h3"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.4 2.4 0 114 1.7c-.8.7-1.6 1.1-1.6 2.3M12 16.8v.1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.5-4.5L7 20"/></symbol>
+        <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="12" rx="2.5"/><path d="M16.5 10.5l4-2.5v8l-4-2.5z"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h9"/></symbol>
+        <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.6-5.9M20 4v5h-5"/></symbol>
+    </defs>
+</svg>
+
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="Index.html">
+            <span class="brand-icon"><svg class="i"><use href="#i-monitor"/></svg></span>
+            <span>MONITOR</span>
+        </a>
+        <div class="nav-label">Content Management</div>
+        <nav class="nav">
+            <a href="Index.html" class="active"><svg class="i"><use href="#i-grid"/></svg>ภาพรวม</a>
+            <a href="Uploads/Upload.html"><svg class="i"><use href="#i-folder"/></svg>Uploads</a>
+            <a href="Digital-Clock/Digital-Clock.html"><svg class="i"><use href="#i-clock"/></svg>Digital-Clock</a>
+            <a href="Digital-Information/Digital-Information.html"><svg class="i"><use href="#i-doc"/></svg>Digital-Information</a>
+            <a href="Input_information/Input_information.html"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูล</a>
+            <a href="Node/Node.html"><svg class="i"><use href="#i-node"/></svg>Node</a>
+            <a href="#"><svg class="i"><use href="#i-help"/></svg>คู่มือการใช้งาน</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <strong><span class="dot"></span>ระบบพร้อมใช้งาน</strong>
+                เชื่อมต่อจอแสดงผลแล้ว
+            </div>
+            <div class="version">Monitor CMS / v.1.1.4.2</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1>ภาพรวมระบบ</h1>
+            <div class="search">
+                <svg class="i"><use href="#i-search"/></svg>
+                <input type="search" id="searchBox" placeholder="ค้นหาโฟลเดอร์หรือข้อมูล..." autocomplete="off" aria-label="ค้นหา">
+                <div class="search-results" id="searchResults" hidden></div>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="page-heading">
+                <div>
+                    <div class="eyebrow">Workspace Overview</div>
+                    <h2>ภาพรวม Monitor</h2>
+                    <p>จัดการไฟล์ เวลา และข้อมูลประชาสัมพันธ์ได้ในที่เดียว</p>
+                </div>
+                <a class="btn btn-primary" href="Input_information/Input_information.html"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูลใหม่</a>
+            </div>
+
+            <div class="section-head">
+                <h3>โฟลเดอร์ของคุณ</h3>
+                <span id="folderCount"></span>
+            </div>
+            <div class="folders">
+                <a class="folder" href="Uploads/Upload.html">
+                    <div class="folder-top"><div class="ficon yellow"><svg class="i"><use href="#i-folder"/></svg></div><svg class="i"><use href="#i-arrow-ur"/></svg></div>
+                    <h4>Uploads</h4>
+                    <p>รูปภาพที่เลือกจากหน้า Input</p>
+                </a>
+                <a class="folder" href="Digital-Clock/Digital-Clock.html">
+                    <div class="folder-top"><div class="ficon blue"><svg class="i"><use href="#i-folder"/></svg></div><svg class="i"><use href="#i-arrow-ur"/></svg></div>
+                    <h4>Digital-Clock</h4>
+                    <p>ตั้งค่าวันที่และเวลาบนหน้าจอ</p>
+                </a>
+                <a class="folder" href="Digital-Information/Digital-Information.html">
+                    <div class="folder-top"><div class="ficon green"><svg class="i"><use href="#i-folder"/></svg></div><svg class="i"><use href="#i-arrow-ur"/></svg></div>
+                    <h4>Digital-Information</h4>
+                    <p>จัดการข้อมูลและข่าวประชาสัมพันธ์</p>
+                </a>
+            </div>
+
+            <a class="nodecard" id="nodeCard" href="Node/Node.html">
+                <div class="nc-ico"><svg class="i"><use href="#i-node"/></svg></div>
+                <div class="nc-text">
+                    <h4>Node</h4>
+                    <p id="ncSub">ผังและสถานะ IP ของจอทุกอาคาร</p>
+                </div>
+                <div class="nc-stats">
+                    <div class="nc-stat"><b id="ncAll">–</b><span>ทั้งหมด</span></div>
+                    <div class="nc-stat on"><b id="ncOn">–</b><span><i></i>Online</span></div>
+                    <div class="nc-stat wa"><b id="ncWa">–</b><span><i></i>Warning</span></div>
+                    <div class="nc-stat off" id="ncOffBox"><b id="ncOff">–</b><span><i></i>Offline</span></div>
+                </div>
+                <span class="nc-go">ดูหน้า Node <svg class="i"><use href="#i-arrow-ur"/></svg></span>
+            </a>
+
+            <div class="bottom">
+                <section class="card" id="mediaCard">
+                    <div class="mcard-head">
+                        <h3>สไลด์และเพลง</h3>
+                        <div class="meta"><span id="mCount"></span><button class="mbtn" id="mPrev" type="button" aria-label="ก่อนหน้า">&#8249;</button><button class="mbtn" id="mPause" type="button" aria-label="หยุด/เล่น">&#10074;&#10074;</button><button class="mbtn" id="mNext" type="button" aria-label="ถัดไป">&#8250;</button></div>
+                    </div>
+                    <div class="mstage" id="mStage"><div class="mmsg" id="mMsg">กำลังโหลด...</div><div class="mbar" id="mBar"></div></div>
+                    <div class="mfoot"><div class="mcap" id="mCap"></div><div class="mdots" id="mDots"></div></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-head" style="align-items:center;padding-bottom:20px;">
+                        <h3 style="margin:0;">เวลาปัจจุบัน</h3>
+                    </div>
+                    <div class="screen">
+                        <div class="label">DIGITAL CLOCK</div>
+                        <div class="time" id="clockTime">--:--:--</div>
+                        <div class="date" id="clockDate">กำลังโหลดเวลา...</div>
+                        <div class="zone"><span>Asia/Bangkok</span><span>GMT+7</span></div>
+                    </div>
+                    <div class="live-foot" id="liveFoot">
+                        <span class="upd"><svg class="i"><use href="#i-refresh"/></svg><span id="lastUpdate">กำลังซิงก์...</span></span>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="footer">
+                <span>Monitor CMS</span>
+                <span>จัดการเนื้อหาสำหรับจอแสดงผลของคุณ</span>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    document.getElementById('folderCount').textContent =
+        document.querySelectorAll('.folder').length + ' โฟลเดอร์';
+
+    // ---- สไลด์และเพลง: เปลี่ยนหน้าทุก 5 วินาที (รายการไฟล์จาก /api/media = โฟลเดอร์ Uploads/) ----
+    (function () {
+        const STEP_MS = 5000, RELOAD_MS = 5 * 60 * 1000;
+        const stage = document.getElementById('mStage'), msg = document.getElementById('mMsg'), bar = document.getElementById('mBar');
+        const cap = document.getElementById('mCap'), dots = document.getElementById('mDots'), cnt = document.getElementById('mCount');
+        const bPause = document.getElementById('mPause');
+        let items = [], els = [], cur = -1, timer = null, userPaused = false, audioPlaying = false, key = '';
+
+        function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } bar.style.transition = 'none'; bar.style.width = '0'; }
+        function schedule() {
+            clearTimer();
+            if (userPaused || audioPlaying || document.hidden || items.length < 2) return;
+            void bar.offsetWidth;
+            bar.style.transition = 'width ' + STEP_MS + 'ms linear'; bar.style.width = '100%';
+            timer = setTimeout(() => show(cur + 1), STEP_MS);
+        }
+        function show(i) {
+            if (!items.length) return;
+            i = (i % items.length + items.length) % items.length;
+            if (cur >= 0 && els[cur]) {
+                els[cur].classList.remove('on');
+                const pa = els[cur].querySelector('audio'); if (pa) pa.pause();
+            }
+            cur = i; audioPlaying = false;
+            els[cur].classList.add('on');
+            const v = els[cur].querySelector('video'); if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+            cap.textContent = items[cur].name;
+            cnt.textContent = (cur + 1) + ' / ' + items.length;
+            [].forEach.call(dots.children, (d, k) => d.classList.toggle('on', k === cur));
+            schedule();
+        }
+        function build(list) {
+            stage.querySelectorAll('.mslide').forEach(n => n.remove());
+            dots.textContent = ''; els = []; cur = -1; clearTimer();
+            list.forEach((f, k) => {
+                const d = document.createElement('div'); d.className = 'mslide ' + f.kind;
+                if (f.kind === 'image') { const im = document.createElement('img'); im.src = f.url; im.alt = f.name; im.loading = 'lazy'; d.appendChild(im); }
+                else if (f.kind === 'video') { const v = document.createElement('video'); v.src = f.url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata'; d.appendChild(v); }
+                else {
+                    const n = document.createElement('div'); n.className = 'note'; n.textContent = '\u266B';
+                    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = f.name;
+                    const a = document.createElement('audio'); a.src = f.url; a.controls = true; a.preload = 'none';
+                    a.addEventListener('play', () => { audioPlaying = true; clearTimer(); });      // กำลังเล่นเพลง → ค้างหน้านี้ไว้
+                    a.addEventListener('pause', () => { audioPlaying = false; if (els[cur] === d) schedule(); });
+                    a.addEventListener('ended', () => { audioPlaying = false; if (els[cur] === d) show(cur + 1); });
+                    d.append(n, nm, a);
+                }
+                stage.insertBefore(d, bar); els.push(d);
+                const dot = document.createElement('i'); dot.addEventListener('click', () => show(k)); dots.appendChild(dot);
+            });
+        }
+        async function load() {
+            try {
+                const r = await fetch('/api/media', { cache: 'no-store' });
+                const j = await r.json();
+                const list = (j && j.files) || [];
+                const k = list.map(f => f.url).join('|');
+                if (k === key) return;
+                key = k; items = list;
+                if (!items.length) { build([]); msg.style.display = ''; msg.textContent = 'ยังไม่มีไฟล์ในโฟลเดอร์ Uploads'; cap.textContent = ''; cnt.textContent = ''; return; }
+                msg.style.display = 'none'; build(items); show(0);
+            } catch (e) {
+                if (!items.length) { msg.style.display = ''; msg.textContent = 'โหลดรายการไม่ได้'; }
+            }
+        }
+        document.getElementById('mPrev').addEventListener('click', () => show(cur - 1));
+        document.getElementById('mNext').addEventListener('click', () => show(cur + 1));
+        bPause.addEventListener('click', () => { userPaused = !userPaused; bPause.innerHTML = userPaused ? '&#9654;' : '&#10074;&#10074;'; schedule(); });
+        document.addEventListener('visibilitychange', schedule);
+        load(); setInterval(load, RELOAD_MS);
+    })();
+
+    // ---- การ์ด Node: สรุปสถานะจอจาก /api/devices (กดแล้วไปหน้า Node) ----
+    (function () {
+        const $n = id => document.getElementById(id);
+        async function loadNode() {
+            try {
+                const r = await fetch('api/devices', { cache: 'no-store' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const j = await r.json();
+                const d = Array.isArray(j.devices) ? j.devices : [];
+                const c = { online: 0, warn: 0, offline: 0 };
+                d.forEach(x => { if (c[x.status] !== undefined) c[x.status]++; });
+                $n('ncAll').textContent = d.length; $n('ncOn').textContent = c.online;
+                $n('ncWa').textContent = c.warn; $n('ncOff').textContent = c.offline;
+                $n('ncOffBox').classList.toggle('bad', c.offline > 0);
+                $n('nodeCard').classList.toggle('has-off', c.offline > 0);
+                $n('ncSub').textContent = c.offline > 0 ? 'มีจอ Offline ' + c.offline + ' เครื่อง — กดเพื่อดูรายละเอียด' : 'ผังและสถานะ IP ของจอทุกอาคาร';
+            } catch (e) {
+                $n('ncSub').textContent = 'อ่านสถานะจอไม่ได้ตอนนี้ — กดเพื่อเปิดหน้า Node';
+            }
+        }
+        loadNode(); setInterval(() => { if (!document.hidden) loadNode(); }, 30000);
+    })();
+
+    // ---- ซิงก์เวลากับ Time API ผ่าน backend (server.js อ่าน URL จาก .env: time) ----
+    const tz = 'Asia/Bangkok';
+    const fmtTime = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const fmtHM   = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false });
+    const fmtDate = new Intl.DateTimeFormat('th-TH', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const elTime = document.getElementById('clockTime');
+    const elDate = document.getElementById('clockDate');
+    const elLast = document.getElementById('lastUpdate');
+    const elFoot = document.getElementById('liveFoot');
+
+    const SYNC_OK_MS = 30 * 1000;      // ซิงก์สำเร็จ → ซิงก์ซ้ำทุก 30 วินาที
+    const SYNC_RETRY_MS = 5 * 1000;    // ซิงก์ไม่สำเร็จ → ลองใหม่ทุก 5 วินาที
+    const FETCH_TIMEOUT_MS = 20 * 1000;
+
+    let timeOffset = null;             // เวลาจาก API - เวลาเครื่อง (ms) ; null = ยังไม่เคยซิงก์สำเร็จ
+    const nowSrv = () => new Date(Date.now() + timeOffset);
+
+    function tick() {
+        if (timeOffset === null) return;
+        const now = nowSrv();
+        elTime.textContent = fmtTime.format(now);
+        elDate.textContent = fmtDate.format(now);
+    }
+
+    function showError(msg) {
+        elFoot.classList.add('err');
+        if (timeOffset === null) {
+            elTime.textContent = '--:--:--';
+            elDate.textContent = 'โหลดเวลาจาก API ไม่สำเร็จ';
+            elLast.textContent = msg;
+        } else {
+            // เคยซิงก์สำเร็จแล้ว → ให้นาฬิกาเดินต่อด้วย offset เดิม แต่แจ้งเตือนว่าซิงก์ใหม่ไม่ได้
+            elLast.textContent = 'ซิงก์ใหม่ไม่สำเร็จ (' + msg + ') — ใช้เวลาเดิมต่อ';
+        }
+    }
+
+    async function syncTime() {
+        let ok = false;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+        try {
+            const t0 = Date.now();
+            const r = await fetch('api/time', { cache: 'no-store', signal: ctrl.signal });
+            const t1 = Date.now();
+            const text = await r.text();
+            let d = null;
+            try { d = JSON.parse(text); } catch (e) { /* ไม่ใช่ JSON */ }
+            if (!d || typeof d !== 'object') {
+                throw new Error('ไม่พบ /api/time — ต้องเปิดหน้านี้ผ่าน node server.js (ไม่ใช่ XAMPP / Live Server)');
+            }
+            if (!r.ok || !d.ok || !Number.isFinite(d.epoch)) {
+                throw new Error(d.message || 'Time API ตอบกลับสถานะ ' + r.status);
+            }
+            timeOffset = d.epoch - (t0 + t1) / 2;
+            tick();
+            elFoot.classList.remove('err');
+            elLast.textContent = 'ซิงก์ล่าสุด ' + fmtHM.format(nowSrv()) + ' น.';
+            ok = true;
+        } catch (error) {
+            let msg;
+            if (error && error.name === 'AbortError') msg = 'Time API ไม่ตอบภายใน ' + FETCH_TIMEOUT_MS / 1000 + ' วินาที';
+            else if (error instanceof TypeError) msg = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — รัน node server.js แล้วเปิดผ่านพอร์ตของ MONITOR_PORT';
+            else msg = (error && error.message) || 'เชื่อมต่อ Time API ไม่สำเร็จ';
+            showError(msg);
+            console.error('[clock] โหลดเวลาจาก API ไม่สำเร็จ:', error);
+        } finally {
+            clearTimeout(timer);
+            setTimeout(syncTime, ok ? SYNC_OK_MS : SYNC_RETRY_MS);
+        }
+    }
+
+    setInterval(tick, 1000);
+    syncTime();
+
+    // ---- ค้นหาโฟลเดอร์และเมนู ----
+    const entries = [];
+    document.querySelectorAll('.folder').forEach(a => {
+        const title = a.querySelector('h4').textContent.trim(), url = a.getAttribute('href');
+        entries.push({ group: 'โฟลเดอร์', title, sub: a.querySelector('p').textContent.trim(), url, icon: 'i-folder', kw: '' });
+    });
+    entries.push(
+        { group: 'เมนู', title: 'เพิ่มข้อมูล', sub: 'อัปโหลดไฟล์/ลิงก์สำหรับ Screensaver', url: 'Input_information/Input_information.html', icon: 'i-plus', kw: 'input upload เพิ่ม อัปโหลด screensaver' },
+        { group: 'เมนู', title: 'จัดการจอ Pi', sub: 'ผูก Raspberry Pi กับหน้าสไลด์', url: '/kiosk', icon: 'i-node', kw: 'kiosk pi raspberry จอ ผูก mac สไลด์ จัดการ' },
+        { group: 'เมนู', title: 'Node (รวม IP)', sub: 'สถานะ Raspberry Pi ทุกตัว', url: 'Node/Node.html', icon: 'i-node', kw: 'node ip raspberry pi ออนไลน์ ออฟไลน์ สถานะ' }
+    );
+
+    const box = document.getElementById('searchBox'), panel = document.getElementById('searchResults');
+    let hits = [], active = -1;
+    const mark = (text, q) => {
+        const i = text.toLowerCase().indexOf(q);
+        return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+    };
+    function setActive(i) {
+        active = i;
+        panel.querySelectorAll('.sr-item').forEach((el, k) => {
+            el.classList.toggle('on', k === i);
+            if (k === i && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+    function runSearch() {
+        const q = box.value.trim().toLowerCase();
+        if (!q) { hits = []; active = -1; panel.hidden = true; return; }
+        hits = entries.map(e => {
+            const t = e.title.toLowerCase(), all = (e.title + ' ' + e.sub + ' ' + e.kw).toLowerCase();
+            return { e, score: t.startsWith(q) ? 0 : t.includes(q) ? 1 : all.includes(q) ? 2 : 9 };
+        }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).slice(0, 8).map(x => x.e);
+        active = hits.length ? 0 : -1;
+        panel.innerHTML = hits.length ? hits.map((h, i) =>
+            '<a class="sr-item' + (i === active ? ' on' : '') + '" href="' + esc(h.url) + '" data-i="' + i + '">' +
+                '<svg class="i"><use href="#' + h.icon + '"/></svg>' +
+                '<div class="t"><b>' + mark(h.title, q) + '</b><span>' + mark(h.sub, q) + '</span></div><em>' + esc(h.group) + '</em></a>'
+        ).join('') : '<div class="sr-empty">ไม่พบผลลัพธ์สำหรับ “' + esc(box.value.trim()) + '”</div>';
+        panel.hidden = false;
+    }
+    box.addEventListener('input', runSearch);
+    box.addEventListener('search', runSearch);          // กดปุ่มล้าง (x) ของช่องค้นหา
+    box.addEventListener('focus', () => { if (box.value.trim()) runSearch(); });
+    box.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' && hits.length) { e.preventDefault(); setActive((active + 1) % hits.length); }
+        else if (e.key === 'ArrowUp' && hits.length) { e.preventDefault(); setActive((active - 1 + hits.length) % hits.length); }
+        else if (e.key === 'Enter') {
+            const h = hits[active >= 0 ? active : 0];
+            if (h && h.url !== '#') window.location.href = h.url;
+        } else if (e.key === 'Escape') { box.value = ''; runSearch(); box.blur(); }
+    });
+    panel.addEventListener('click', e => {
+        const a = e.target.closest('.sr-item');
+        if (a && a.getAttribute('href') === '#') e.preventDefault();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.search')) panel.hidden = true; });
+});
+</script>
+</body>
+</html>

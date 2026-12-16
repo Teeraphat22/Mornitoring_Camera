@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="300">
+    <title>Slideshow</title>
+    <link href="https://fonts.cdnfonts.com/css/seven-segment" rel="stylesheet">
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: Arial, sans-serif; }
+        #slide-container { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+        #slide-img, #slide-video, #slide-iframe {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            margin: 0; padding: 0; border: none; background: #000;
+            object-fit: fill;
+            display: none; opacity: 0; transition: opacity 1s ease-in-out;
+        }
+        #slide-img.show, #slide-video.show, #slide-iframe.show { display: block; opacity: 1; }
+
+        #slide-clock { display: none; flex-direction: column; align-items: center; justify-content: center; }
+        #slide-clock.show { display: flex; }
+        #clock-time-row {
+            font-family: 'Seven Segment', sans-serif; font-size: 750px; font-weight: 400; color: red;
+            display: flex; justify-content: center; margin-top: -50px;
+        }
+        #clock-time-row span { display: inline-block; text-align: center; vertical-align: middle; }
+        #clock-time-row span:not(.clock-separator) { width: 0.5em; }
+        #clock-time-row span.clock-separator { width: 0.1em; }
+        #clock-date-row { font-size: 150px; font-weight: bold; color: #fff; margin-top: -60px; letter-spacing: 5px; }
+
+        .error, .loading { color: #fff; text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; font-size: 28px; }
+        .error { display: none; }
+        .pause-indicator { position: absolute; top: 20px; right: 20px; color: yellow; font-size: 18px; z-index: 101; display: none; }
+    </style>
+</head>
+<body>
+    <div id="slide-container">
+        <img id="slide-img" alt="Slideshow">
+        <video id="slide-video" muted playsinline></video>
+        <iframe id="slide-iframe"></iframe>
+
+        <div id="slide-clock">
+            <div id="clock-time-row">
+                <span id="clock-h1">0</span><span id="clock-h2">0</span>
+                <span class="clock-separator">:</span>
+                <span id="clock-m1">0</span><span id="clock-m2">0</span>
+                <span class="clock-separator">:</span>
+                <span id="clock-s1">0</span><span id="clock-s2">0</span>
+            </div>
+            <div id="clock-date-row"><span id="clock-date-display"></span></div>
+        </div>
+
+        <div id="loading" class="loading">กำลังโหลด...</div>
+        <div id="error-message" class="error"></div>
+        <div id="pause-indicator" class="pause-indicator">หยุดชั่วคราว</div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ----------------------------------------------------------- ตั้งค่า
+        // ในไฟล์ PHP เดิมช่องนี้ว่างไว้ (type_slide IN ('')) → ดึงเฉพาะแถวที่ type_slide ว่าง
+        // ต้องการให้แสดงสไลด์ชุดไหน ใส่ที่นี่ เช่น 'MAGNET1'  หรือเปิดหน้านี้ด้วย ?type=MAGNET1
+        var SLIDE_TYPE = '';
+        var TZ = 'Asia/Bangkok';
+        var q = new URLSearchParams(location.search).get('type');
+        if (q !== null && /^[A-Za-z0-9_]{0,30}$/.test(q)) SLIDE_TYPE = q.toUpperCase();
+
+        // ----------------------------------------------------------- องค์ประกอบหน้า
+        var $ = function (id) { return document.getElementById(id); };
+        var slideImg = $('slide-img'), slideVideo = $('slide-video'), slideIframe = $('slide-iframe'), slideClock = $('slide-clock');
+        var loadingEl = $('loading'), errorEl = $('error-message'), pauseEl = $('pause-indicator');
+        var clockH1 = $('clock-h1'), clockH2 = $('clock-h2'), clockM1 = $('clock-m1'), clockM2 = $('clock-m2'), clockS1 = $('clock-s1'), clockS2 = $('clock-s2');
+        var clockDateDisplay = $('clock-date-display');
+
+        var slides = [];
+        var currentIndex = 0;
+        var slideTimeout = null;
+        var transitionTimer = null;
+        var clockInterval = null;
+        var isPaused = false;
+
+        // ----------------------------------------------------------- เวลา (อิง /api/time ถ้ามี ไม่งั้นใช้เวลาเครื่อง)
+        var timeOffset = 0;
+        function syncTime() {
+            var t0 = Date.now();
+            fetch('/api/time', { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) { if (j && j.ok && isFinite(j.epoch)) timeOffset = j.epoch - (t0 + Date.now()) / 2; })
+                .catch(function () { /* ใช้เวลาเครื่องต่อ */ });
+        }
+        var DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        var MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        var partsFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, weekday: 'short' });
+        function two(n) { return String(n).padStart(2, '0'); }
+
+        function updateClock() {
+            var p = {};
+            partsFmt.formatToParts(new Date(Date.now() + timeOffset)).forEach(function (x) { p[x.type] = x.value; });
+            var hh = two(Number(p.hour) % 24), mm = two(Number(p.minute)), ss = two(Number(p.second));
+            if (clockH1.textContent !== hh[0]) clockH1.textContent = hh[0];
+            if (clockH2.textContent !== hh[1]) clockH2.textContent = hh[1];
+            if (clockM1.textContent !== mm[0]) clockM1.textContent = mm[0];
+            if (clockM2.textContent !== mm[1]) clockM2.textContent = mm[1];
+            if (clockS1.textContent !== ss[0]) clockS1.textContent = ss[0];
+            if (clockS2.textContent !== ss[1]) clockS2.textContent = ss[1];
+            var dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+            var dateString = DAY_NAMES[dow] + ' | ' + two(Number(p.day)) + '-' + MONTH_NAMES[Number(p.month) - 1] + '-' + p.year;
+            if (clockDateDisplay.textContent !== dateString) clockDateDisplay.textContent = dateString;
+        }
+        function stopClock() { if (clockInterval) { clearInterval(clockInterval); clockInterval = null; } }
+
+        // ----------------------------------------------------------- ข้อความแจ้ง
+        function showError(msg) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
+        function hideError() { errorEl.style.display = 'none'; }
+
+        // ----------------------------------------------------------- แสดง/ซ่อนสไลด์
+        function hideAllSlides() {
+            slideImg.classList.remove('show');
+            slideVideo.classList.remove('show');
+            slideIframe.classList.remove('show');
+            slideClock.classList.remove('show');
+            slideVideo.onended = null;
+            slideVideo.pause();
+            slideVideo.removeAttribute('src');
+            slideVideo.load();
+            slideIframe.src = 'about:blank';
+            stopClock();
+        }
+
+        function clearTimers() {
+            clearTimeout(slideTimeout); slideTimeout = null;
+            clearTimeout(transitionTimer); transitionTimer = null;
+        }
+
+        function scheduleNext(ms) {
+            clearTimeout(slideTimeout);
+            slideTimeout = setTimeout(function () { if (!isPaused) nextSlide(); }, ms);
+        }
+
+        function showSlide(index) {
+            if (!slides.length) return;
+            clearTimers();
+            var s = slides[index];
+            transitionTimer = setTimeout(function () {
+                transitionTimer = null;
+                hideAllSlides();
+                if (s.type === 'image') {
+                    slideImg.onerror = function () { console.error('โหลดรูปไม่ได้: ' + s.content); if (slides.length > 1) scheduleNext(1500); };
+                    slideImg.src = s.content; slideImg.classList.add('show');
+                } else if (s.type === 'video') {
+                    slideVideo.src = s.content; slideVideo.classList.add('show');
+                    slideVideo.onended = function () { if (!isPaused) nextSlide(); };
+                    slideVideo.play().catch(function (e) { console.warn('เล่นวิดีโอไม่ได้', e); });
+                } else if (s.type === 'iframe') {
+                    slideIframe.src = s.content; slideIframe.classList.add('show');
+                } else if (s.type === 'clock') {
+                    updateClock(); clockInterval = setInterval(updateClock, 1000); slideClock.classList.add('show');
+                }
+                scheduleNext(s.duration);
+            }, 500);
+        }
+
+        function nextSlide() {
+            currentIndex = (currentIndex + 1) % slides.length;
+            showSlide(currentIndex);
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            pauseEl.style.display = isPaused ? 'block' : 'none';
+            if (isPaused) { clearTimeout(slideTimeout); slideTimeout = null; stopClock(); return; }
+            var s = slides[currentIndex];
+            if (!s) return;
+            if (s.type === 'clock' && !clockInterval) clockInterval = setInterval(updateClock, 1000);
+            scheduleNext(s.duration);
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); togglePause(); }
+        });
+
+        // ----------------------------------------------------------- โหลดสไลด์จาก Node API แล้วเริ่มเล่น
+        function preload() {
+            slides.forEach(function (s) { if (s.type === 'image') { var im = new Image(); im.onerror = function () { console.error('โหลดรูปล่วงหน้าไม่ได้: ' + s.content); }; im.src = s.content; } });
+        }
+
+        function start() {
+            syncTime();
+            setInterval(syncTime, 10 * 60 * 1000);
+            fetch('/api/slides?type=' + encodeURIComponent(SLIDE_TYPE), { cache: 'no-store' })
+                .then(function (r) { return r.json().catch(function () { return { ok: false, message: 'HTTP ' + r.status }; }); })
+                .then(function (j) {
+                    loadingEl.style.display = 'none';
+                    if (!j.ok) { showError('โหลดสไลด์ไม่ได้: ' + (j.message || 'ไม่ทราบสาเหตุ')); return; }
+                    slides = j.slides || [];
+                    if (!slides.length) { showError('ไม่มีสไลด์ที่สามารถแสดงได้'); return; }
+                    hideError();
+                    preload();
+                    showSlide(currentIndex);
+                })
+                .catch(function () {
+                    loadingEl.style.display = 'none';
+                    showError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — จะลองใหม่อัตโนมัติ');
+                    setTimeout(function () { location.reload(); }, 15000);
+                });
+        }
+        window.addEventListener('load', start);
+        window.addEventListener('beforeunload', clearTimers);
+    })();
+    </script>
+</body>
+</html>

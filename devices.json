@@ -1,0 +1,286 @@
+{
+  "name": "รวม IP",
+  "subnet": "192.168.1.113/24",
+  "layout": [
+    {
+      "building": "NPM",
+      "area": "โรง 5 "
+    },
+    {
+      "building": "PLM",
+      "area": "โรง 6"
+    },
+    {
+      "building": "HFM",
+      "area": "โรง 7"
+    }
+  ],
+  "devices": [
+    {
+      "ip": "192.168.1.164",
+      "name": "จอแสดงผล A-01",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "cell": 0,
+      "floor": "ชั้น 1",
+      "line": "Office Fac.5",
+      "point": "จุดที่ 01"
+    },
+    {
+      "ip": "192.168.1.222",
+      "name": "จอแสดงผล A-02",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "cell": 3,
+      "floor": "ชั้น 1",
+      "line": "Press",
+      "point": "จุดที่ 02"
+    },
+    {
+      "ip": "192.168.1.169",
+      "name": "จอแสดงผล A-03",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5",
+      "cell": 2,
+      "floor": "ชั้น 1",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 03"
+    },
+    {
+      "ip": "192.168.1.203",
+      "name": "จอแสดงผล B-01",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "cell": 1,
+      "floor": "ชั้น 1",
+      "line": "Meeting Room 6/2",
+      "point": "จุดที่ 01"
+    },
+    {
+      "ip": "192.168.1.22",
+      "name": "จอแสดงผล B-02",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "cell": 2,
+      "floor": "ชั้น 1",
+      "line": "S-1",
+      "point": "จุดที่ 02"
+    },
+    {
+      "ip": "192.168.1.139",
+      "name": "จอแสดงผล B-03",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "cell": 3,
+      "floor": "ชั้น 1",
+      "line": "QC area",
+      "point": "จุดที่ 03"
+    },
+    {
+      "ip": "192.168.1.250",
+      "name": "จอแสดงผล A-04",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "floor": "ชั้น 1",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 04"
+    },
+    {
+      "ip": "192.168.1.167",
+      "name": "จอแสดงผล A-05",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "floor": "ชั้น 1",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 05"
+    },
+    {
+      "ip": "192.168.1.168",
+      "name": "จอแสดงผล A-06",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "floor": "ชั้น 1",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 06"
+    },
+    {
+      "ip": "192.168.1.201",
+      "name": "จอแสดงผล A-07",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "floor": "ชั้น 1",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 07"
+    },
+    {
+      "ip": "192.168.1.10",
+      "name": "จอแสดงผล A-08",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5 ",
+      "floor": "ชั้น 2",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 08"
+    },
+    {
+      "ip": "192.168.1.200",
+      "name": "จอแสดงผล A-03",
+      "type": "Digital display",
+      "building": "NPM",
+      "area": "โรง 5",
+      "floor": "ชั้น 2",
+      "line": "สายการผลิต A",
+      "point": "จุดที่ 03"
+    },
+    {
+      "ip": "192.168.1.18",
+      "name": "จอแสดงผล B-04",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Break area Fac.6 ",
+      "point": "จุดที่ 04"
+    },
+    {
+      "ip": "192.168.1.45",
+      "name": "จอแสดงผล B-05",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Barrel",
+      "point": "จุดที่ 05"
+    },
+    {
+      "ip": "192.168.1.20",
+      "name": "จอแสดงผล B-06",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Press",
+      "point": "จุดที่ 06"
+    },
+    {
+      "ip": "192.168.1.31",
+      "name": "จอแสดงผล B-07",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Inspection SPM",
+      "point": "จุดที่ 07"
+    },
+    {
+      "ip": "192.168.1.194",
+      "name": "จอแสดงผล B-08",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Coating Exit (Washing)",
+      "point": "จุดที่ 08"
+    },
+    {
+      "ip": "192.168.1.214",
+      "name": "จอแสดงผล B-09",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Dressing room",
+      "point": "จุดที่ 09"
+    },
+    {
+      "ip": "192.168.1.225",
+      "name": "จอแสดงผล B-10",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "ED2",
+      "point": "จุดที่ 10"
+    },
+    {
+      "ip": "192.168.1.166",
+      "name": "จอแสดงผล B-11",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Press Door 2",
+      "point": "จุดที่ 11"
+    },
+    {
+      "ip": "192.168.1.23",
+      "name": "จอแสดงผล B-12",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Press Door 2",
+      "point": "จุดที่ 12"
+    },
+    {
+      "ip": "192.168.1.25",
+      "name": "จอแสดงผล B-13",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Door Press (Between Toilet)",
+      "point": "จุดที่ 13"
+    },
+    {
+      "ip": "192.168.1.26",
+      "name": "จอแสดงผล B-14",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Office Fac.6",
+      "point": "จุดที่ 14"
+    },
+    {
+      "ip": "192.168.1.114",
+      "name": "จอแสดงผล B-15",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 2",
+      "line": "Ser jig",
+      "point": "จุดที่ 15"
+    },
+    {
+      "ip": "192.168.1.100",
+      "name": "จอแสดงผล C-03",
+      "type": "Digital display",
+      "building": "HFM",
+      "area": "โรง 7",
+      "floor": "ชั้น 1",
+      "line": "Take out ED1",
+      "point": "จุดที่ 02"
+    },
+    {
+      "ip": "192.168.0.85",
+      "name": "จอแสดงผล C-04",
+      "type": "Digital display",
+      "building": "HFM",
+      "area": "โรง 7",
+      "floor": "ชั้น 1",
+      "line": "QC",
+      "point": "จุดที่ 01"
+    }
+  ]
+}

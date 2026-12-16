@@ -1,0 +1,22 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Runtime data
+.devices.json.bak
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Uploads (ตรวจสอบก่อนว่าเป็นไฟล์ที่ต้องการเก็บหรือไม่)

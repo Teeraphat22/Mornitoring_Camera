@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คู่มือการใช้งาน</title>
+    <style>
+        :root {
+            --sidebar: #0f1a36; --sidebar-card: #16264a; --blue: #2d5af0; --blue-soft: #eef3ff; --blue-line: #c7d6fb;
+            --bg: #f5f6fa; --border: #e6e9f0; --text: #1b2437; --muted: #8a94a6;
+            --green: #0f7a52; --amber: #a35f00; --red: #c0392b;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: "Prompt", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+        svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        .app { min-height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+        .main { min-width: 0; }
+
+        .sidebar { background: var(--sidebar); color: #aab5cb; padding: 0 12px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .brand { height: 70px; padding: 0 6px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: .2px; text-decoration: none; }
+        .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: #3568f2; display: grid; place-items: center; color: #fff; }
+        .brand-icon svg.i { width: 17px; height: 17px; }
+        .nav-label { color: #7d89a3; font-size: 10px; margin: 2px 8px 10px; letter-spacing: .4px; text-transform: uppercase; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { height: 38px; display: flex; align-items: center; gap: 11px; padding: 0 12px; color: #aab5cb; text-decoration: none; border-radius: 7px; font-size: 13px; transition: background .15s, color .15s; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a svg.i { width: 16px; height: 16px; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-bottom { margin-top: auto; }
+        .sidebar-status { background: var(--sidebar-card); border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #9fb0cf; }
+        .sidebar-status strong { display: flex; align-items: center; gap: 8px; color: #7de0b0; font-weight: 600; font-size: 12px; margin-bottom: 8px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+        .version { margin: 12px 6px 0; color: #70809f; font-size: 10px; }
+
+        .topbar { height: 70px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+        .topbar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+        .search { position: relative; width: 300px; }
+        .search svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d8aa3; }
+        .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px 0 42px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .search input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+        .content { padding: 24px 32px 32px; max-width: 1400px; }
+        .head { margin-bottom: 20px; }
+        .eyebrow { color: var(--blue); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+        .title { margin: 0 0 8px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+        .head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+        .grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-bottom: 18px; }
+        .card h2 { margin: 0 0 14px; font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .card h2 .n { width: 28px; height: 28px; border-radius: 8px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+        .card h3 { margin: 20px 0 8px; font-size: 15px; font-weight: 600; }
+        .card p { margin: 0 0 10px; line-height: 1.75; }
+        .card ul, .card ol { margin: 0 0 10px; padding-left: 22px; line-height: 1.85; }
+        .muted { color: var(--muted); }
+        code { background: #f0f3f9; border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; }
+        pre { background: #111a30; color: #d6e0f5; border-radius: 10px; padding: 14px 18px; overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.65; margin: 0 0 12px; }
+        .note { background: var(--blue-soft); border: 1px solid var(--blue-line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; line-height: 1.7; }
+        .warn { background: #fdf0d2; border-color: #f1d99b; }
+        .tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; }
+        .tbl th { text-align: left; background: #f4f6fb; font-weight: 600; }
+        .tbl th, .tbl td { padding: 9px 12px; border: 1px solid var(--border); vertical-align: top; line-height: 1.6; }
+        .tblwrap { overflow-x: auto; }
+        details summary { cursor: pointer; padding: 6px 0; }
+        .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+        .tag i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .t-green { background: #e3f6ee; color: var(--green); } .t-amber { background: #fdf0d2; color: var(--amber); } .t-red { background: #fde7e7; color: var(--red); }
+
+        .toc { position: sticky; top: 16px; padding: 20px; margin: 0; }
+        .toc b { display: block; font-size: 13px; margin-bottom: 10px; }
+        .toc a { display: block; padding: 7px 10px; border-radius: 6px; color: #4b566c; text-decoration: none; font-size: 13px; }
+        .toc a:hover { background: var(--blue-soft); color: var(--blue); }
+        .hide { display: none !important; }
+        .empty { padding: 30px; text-align: center; color: var(--muted); display: none; }
+
+        @media (max-width: 1100px) { .app { grid-template-columns: 170px minmax(0, 1fr); } .grid { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } }
+        @media (max-width: 760px) {
+            .app { display: block; } .sidebar { display: none; }
+            .topbar { height: 64px; padding: 0 16px; } .search { width: 100%; max-width: 220px; }
+            .content { padding: 18px 14px; min-width: 0; } .grid > * { min-width: 0; } code { overflow-wrap: anywhere; } .card { padding: 20px 18px; }
+        }
+        .tblwrap { container-type: inline-size; }
+        @container (max-width: 620px) {
+            .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+            .tbl tr:first-child:has(th) { display: none; }
+            .tbl tr { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 10px; padding: 4px 0; background: #fff; }
+            .tbl td { border: 0; padding: 6px 14px; }
+            .tbl td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+            .tbl td:first-child { font-weight: 600; }
+        }
+        @media print { .sidebar, .topbar, .toc { display: none !important; } .app { display: block; } .card { break-inside: avoid; } }
+    </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-node" viewBox="0 0 24 24"><path d="M8 5l1.5 2.5M16 5l-1.5 2.5"/><path d="M6.5 14a5.5 5.5 0 0111 0v1.5a5.5 5.5 0 01-11 0z"/><path d="M12 9v12M3.5 14H6.5M17.5 14h3"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.4 2.4 0 114 1.7c-.8.7-1.6 1.1-1.6 2.3M12 16.8v.1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+    </defs>
+</svg>
+
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="../Index.html">
+            <span class="brand-icon"><svg class="i"><use href="#i-monitor"/></svg></span>
+            <span>MONITOR</span>
+        </a>
+        <div class="nav-label">Content Management</div>
+        <nav class="nav">
+            <a href="../Index.html"><svg class="i"><use href="#i-grid"/></svg>ภาพรวม</a>
+            <a href="../Uploads/Upload.html"><svg class="i"><use href="#i-folder"/></svg>Uploads</a>
+            <a href="../Digital-Clock/Digital-Clock.html"><svg class="i"><use href="#i-clock"/></svg>Digital-Clock</a>
+            <a href="../Digital-Information/Digital-Information.html"><svg class="i"><use href="#i-doc"/></svg>Digital-Information</a>
+            <a href="../Input_information/Input_information.html"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูล</a>
+            <a href="../Node/Node.html"><svg class="i"><use href="#i-node"/></svg>Node</a>
+            <a href="/manual" class="active"><svg class="i"><use href="#i-help"/></svg>คู่มือการใช้งาน</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <strong><span class="dot"></span>ระบบพร้อมใช้งาน</strong>
+                เชื่อมต่อจอแสดงผลแล้ว
+            </div>
+            <div class="version">Monitor CMS</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1>คู่มือการใช้งาน</h1>
+            <div class="search">
+                <svg class="i"><use href="#i-search"/></svg>
+                <input type="search" id="q" placeholder="ค้นหาในคู่มือ...">
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="head">
+                <div class="eyebrow">User Guide</div>
+                <h2 class="title">คู่มือการใช้งาน Monitor CMS</h2>
+                <p>ระบบจัดการเนื้อหาและติดตามสถานะจอแสดงผล (Raspberry Pi) ภายในโรงงาน</p>
+            </div>
+
+            <div class="grid">
+                <div id="sections">
+
+                    <section class="card" id="start" data-s>
+                        <h2><span class="n">1</span>เริ่มต้นใช้งาน</h2>
+                        <p>ระบบรันอยู่บนเซิร์ฟเวอร์ตลอดเวลาแล้ว ไม่ต้องติดตั้งหรือสั่งรันอะไรเอง เปิดเบราว์เซอร์จากเครื่องใดก็ได้ในเครือข่ายบริษัท แล้วเข้าที่อยู่ของระบบ (ขอจากผู้ดูแล) ในรูปแบบ</p>
+<pre>http://&lt;IP หรือชื่อเซิร์ฟเวอร์&gt;:&lt;พอร์ต&gt;/Index.html</pre>
+                        <div class="note">แนะนำให้กด Bookmark ไว้ ถ้าหน้าเว็บเปิดไม่ขึ้นเลย แปลว่าเซิร์ฟเวอร์อาจปิดอยู่หรือเครือข่ายขัดข้อง ให้แจ้งผู้ดูแลระบบ</div>
+
+                        <h3>ปุ่มเมนู (แฮมเบอร์เกอร์)</h3>
+                        <p>กดปุ่มสามขีดหน้าโลโก้ MONITOR เพื่อซ่อนเมนูด้านซ้าย และกดปุ่มเดียวกันที่แถบบนเพื่อเปิดกลับ ระบบจำสถานะไว้ในเบราว์เซอร์ บนมือถือเมนูจะเลื่อนออกมาทับหน้า กดพื้นที่ว่างหรือเลือกเมนูเพื่อปิด</p>
+                        <p>ถ้าแก้ไขแล้วหน้าเว็บยังเหมือนเดิม ให้กด <b>Ctrl+F5</b></p>
+                    </section>
+
+                    <section class="card" id="menu" data-s>
+                        <h2><span class="n">2</span>เมนูทั้งหมด</h2>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>เมนู</th><th>หน้าที่</th></tr>
+                            <tr><td>ภาพรวม</td><td>หน้าแรก แสดงภาพรวมระบบ และนาฬิกาที่ซิงค์เวลาจาก API</td></tr>
+                            <tr><td>Uploads</td><td>รายการไฟล์สื่อที่อัปโหลดไว้ใช้แสดงบนจอ</td></tr>
+                            <tr><td>Digital-Clock</td><td>จัดการสไลด์/ข้อมูลของจอนาฬิกา</td></tr>
+                            <tr><td>Digital-Information</td><td>จัดการข้อมูลประชาสัมพันธ์ที่แสดงบนจอ</td></tr>
+                            <tr><td>เพิ่มข้อมูล</td><td>เพิ่มข้อมูลสไลด์ใหม่เข้าระบบ</td></tr>
+                            <tr><td>Node</td><td>ดูตำแหน่งและสถานะออนไลน์/ออฟไลน์ของจอ Raspberry Pi ทุกเครื่อง (ดูหัวข้อ 3)</td></tr>
+                            <tr><td>คู่มือการใช้งาน</td><td>หน้านี้</td></tr>
+                        </table></div>
+                        <p class="muted">คำอธิบายเมนู Uploads, Digital-Clock, Digital-Information และเพิ่มข้อมูล เป็นคำอธิบายโดยสังเขป ควรให้ผู้ดูแลระบบตรวจสอบและแก้ไขให้ตรงกับการใช้งานจริง</p>
+                    </section>
+
+                    <section class="card" id="node" data-s>
+                        <h2><span class="n">3</span>หน้า Node (ติดตามสถานะจอ)</h2>
+                        <p>แสดงผังโรงงานแยกตามอาคาร (NPM, PLM, HFM) แต่ละช่องคือจอ 1 เครื่อง พร้อมจุดสีบอกสถานะ</p>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>สถานะ</th><th>ความหมาย</th></tr>
+                            <tr><td><span class="tag t-green"><i></i>Online</span></td><td>เชื่อมต่อได้ตอบสนองเร็ว</td></tr>
+                            <tr><td><span class="tag t-amber"><i></i>Warning</span></td><td>เชื่อมต่อได้ แต่ตอบสนองช้า (เกิน 1 วินาที)</td></tr>
+                            <tr><td><span class="tag t-red"><i></i>Offline</span></td><td>ไม่พบการเชื่อมต่อ (ไม่ตอบกลับภายใน 2 วินาที)</td></tr>
+                        </table></div>
+                        <h3>วิธีใช้</h3>
+                        <ul>
+                            <li><b>คลิกช่องจอบนผัง</b> เพื่อดูรายละเอียดทางขวา: IP, ชื่อ, ตำแหน่งติดตั้ง, เวลาตอบสนอง, เวลาที่ตรวจพบล่าสุด</li>
+                            <li><b>การ์ดสรุปด้านบน</b> (ทั้งหมด / Online / Warning / Offline) คลิกเพื่อกรองเฉพาะสถานะนั้น คลิกซ้ำเพื่อยกเลิก</li>
+                            <li><b>ตัวเลือก "อาคาร"</b> เลือกดูอาคารเดียว</li>
+                            <li><b>ช่องค้นหา</b> พิมพ์บางส่วนของ IP หรือชื่อจอ รายการที่ไม่ตรงจะจางลง กด Enter เพื่อเลือกรายการแรกที่พบ</li>
+                            <li><b>ปุ่ม "รีเฟรชสถานะ"</b> สั่งตรวจสถานะใหม่ทันที โดยปกติหน้านี้อัปเดตเองทุก 15 วินาที และเซิร์ฟเวอร์ตรวจทุก 30 วินาที</li>
+                            <li>ถ้าจุดเปลี่ยนสถานะ จุดจะเด้งให้เห็น</li>
+                        </ul>
+                        <div class="note">ถ้ามีป้าย <b>"ข้อมูลและแผนผังตัวอย่าง"</b> แปลว่าหน้าเว็บติดต่อเซิร์ฟเวอร์ (backend) ไม่ได้ ข้อมูลที่เห็นเป็นข้อมูลตัวอย่าง ให้เช็กว่า <code>node server.js</code> ยังรันอยู่</div>
+
+                        <h3>ระบบตรวจสถานะทำงานอย่างไร</h3>
+                        <p>เซิร์ฟเวอร์ลองต่อ TCP ไปที่พอร์ต 22 (SSH) ของแต่ละเครื่อง ถ้าเครื่องตอบกลับหรือปฏิเสธการเชื่อมต่อทันที ถือว่าเครื่องเปิดอยู่ ถ้าเงียบจนหมดเวลา ถือว่าออฟไลน์ เครื่องที่อยู่ต่างวงเครือข่ายตรวจได้ ถ้าเซิร์ฟเวอร์มีเส้นทางไปถึง</p>
+                    </section>
+
+                    <section class="card" id="devices" data-s>
+                        <h2><span class="n">4</span>เพิ่ม / แก้ไข / ลบ IP ของจอ</h2>
+                        <h3>เพิ่ม IP ผ่านหน้าเว็บ</h3>
+                        <ol>
+                            <li>เปิดหน้า <b>Node</b> แล้วกดปุ่ม <b>เพิ่ม IP </b> (ข้างปุ่มรีเฟรชสถานะ)</li>
+                            <li>กรอก IP และชื่อจอ เลือกอาคาร (หรือเลือก "+ อาคารใหม่…" เพื่อพิมพ์ชื่อเอง) ส่วนโซน ชั้น Line จุด ไม่บังคับ</li>
+                            <li>ใส่ <b>รหัสผู้ดูแล</b> แล้วกดบันทึก จอใหม่จะขึ้นบนผังทันที</li>
+                        </ol>
+                        <h3>ลบ IP ผ่านหน้าเว็บ</h3>
+                        <p>คลิกจอที่ต้องการบนผัง แล้วกดปุ่ม <b>ลบ IP นี้</b> ที่ท้ายกล่องรายละเอียด IP ใส่รหัสผู้ดูแลเพื่อยืนยัน</p>
+                        <div class="note">ถ้ากดบันทึกหรือลบแล้วขึ้นว่า "ยังไม่ได้เปิดใช้" ให้ผู้ดูแลตั้ง <code>MONITOR_ADMIN_PASS</code> ใน <code>.env</code> แล้วรีสตาร์ทระบบ ใส่รหัสผิด 5 ครั้งจะถูกพักการใช้งาน 5 นาที และก่อนเพิ่มหรือลบทุกครั้งระบบสำรอง <code>devices.json</code> ไว้ที่ <code>.devices.json.bak</code> (เก็บเฉพาะครั้งล่าสุด) ส่วนการแก้ไขข้อมูลจอที่มีอยู่ยังต้องแก้ไฟล์ <code>devices.json</code> เอง</div>
+                        <h3>เพิ่ม / แก้ไข / ลบด้วยการแก้ไฟล์</h3>
+                        <p>รายการจอทั้งหมดอยู่ในไฟล์ <code>devices.json</code> บนเซิร์ฟเวอร์ (ผู้ดูแลเป็นผู้แก้) แก้ด้วย Notepad หรือ VS Code แล้วบันทึก ระบบโหลดใหม่เองภายในไม่กี่วินาที <b>ไม่ต้องรีสตาร์ทหรือสั่งรันอะไร</b> ให้กด Ctrl+F5 ที่หน้า Node เพื่อดูผล</p>
+<pre>{
+  "name": "รวม IP",
+  "subnet": "192.168.0.0/23",
+  "layout": [
+    { "building": "PLM", "area": "โรง 6" }
+  ],
+  "devices": [
+    {
+      "ip": "192.168.1.30",
+      "name": "จอแสดงผล C-03",
+      "type": "Digital display",
+      "building": "PLM",
+      "area": "โรง 6",
+      "floor": "ชั้น 1",
+      "line": "Take out ED1",
+      "point": "จุดที่ 02"
+    }
+  ]
+}</pre>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>ฟิลด์</th><th>ความหมาย</th></tr>
+                            <tr><td><code>ip</code></td><td>IP ของเครื่อง (ต้องครบ 4 ชุดและห้ามซ้ำกัน)</td></tr>
+                            <tr><td><code>name</code></td><td>ชื่อจอที่แสดงบนผัง</td></tr>
+                            <tr><td><code>building</code></td><td>อาคารที่ใช้จัดกลุ่มบนผัง ต้องตรงกับ <code>building</code> ใน <code>layout</code></td></tr>
+                            <tr><td><code>area</code> <code>floor</code> <code>line</code> <code>point</code> </td><td>ข้อมูลตำแหน่งติดตั้ง แสดงในหน้ารายละเอียด</td></tr>
+                            <tr><td><code>cell</code> (ไม่บังคับ)</td><td>ตำแหน่งช่องบนผัง ใช้ได้เฉพาะอาคารที่แสดง 2 คอลัมน์ (0=บนซ้าย 1=บนขวา 2=ล่างซ้าย ...) ไม่ใส่ก็เรียงให้เอง</td></tr>
+                            <tr><td><code>port</code> (ไม่บังคับ)</td><td>พอร์ตที่ใช้ตรวจสถานะ ถ้าไม่ใช่ 22</td></tr>
+                        </table></div>
+                        <div class="note warn"><b>รายการที่ IP ไม่ครบ (เช่น <code>192.168.1.</code>) หรือซ้ำกับรายการอื่น จะไม่แสดงบนหน้าเว็บ</b> ให้แก้ IP ให้ถูกต้องและไม่ซ้ำ</div>
+                        <p>ผังจัดเองตามจำนวน IP: อาคารที่มีจอมากจะกว้างขึ้นและแบ่งหลายคอลัมน์ ไม่ต้องตั้งค่าเพิ่ม</p>
+                    </section>
+
+                    <section class="card" id="slides" data-s>
+                        <h2><span class="n">5</span>หน้าสไลด์สำหรับจอ Raspberry Pi</h2>
+                        <p>ให้ Pi แต่ละเครื่องเปิดหน้าสไลด์เต็มจอ (โหมด kiosk) ที่ <code>http://&lt;IP เซิร์ฟเวอร์&gt;:&lt;พอร์ต&gt;/&lt;ชื่อไฟล์&gt;</code> หน้าจะดึงรายการสไลด์จากฐานข้อมูลแล้วเล่นวนอัตโนมัติ</p>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>ไฟล์</th><th>ชุดสไลด์ (type)</th><th>ลักษณะ</th></tr>
+                            <tr><td><code>slide-improve-1-No clock.html</code></td><td>MAGNET2</td><td>สื่ออย่างเดียว ไม่แทรกนาฬิกา มีเพลงชาติและรูปวันศุกร์</td></tr>
+                            <tr><td><code>slide-improve-1-time-date-analog.html</code></td><td>MAGNET1</td><td>นาฬิกาเข็ม + ดิจิทัล + วันที่ มีนาฬิกาเล็กทับสไลด์ มีเพลงชาติและรูปวันศุกร์</td></tr>
+                            <tr><td><code>slide-improve-1-time-date.html</code></td><td>MAGNET1</td><td>นาฬิกาดิจิทัล + วันที่ มีนาฬิกาเล็กทับสไลด์ มีเพลงชาติและรูปวันศุกร์</td></tr>
+                            <tr><td><code>slide-improve-1.html</code></td><td>MAGNET1 และ MAGNET2</td><td>สองชุดรวมกัน นาฬิกาดิจิทัลเต็มจอ ไม่มีวันที่</td></tr>
+                            <tr><td><code>slide-improve-1-time.html</code></td><td>(ว่าง)</td><td>นาฬิกาดิจิทัลเต็มจอ ไม่มีวันที่ ตั้งชุดได้ที่ <code>SLIDE_TYPE</code></td></tr>
+                        </table></div>
+                        <p>เปลี่ยนชุดสไลด์ชั่วคราวได้ด้วยการเติม <code>?type=ชื่อชุด</code> ท้าย URL เช่น <code>slide-improve-1.html?type=MAGNET1</code> (หลายชุดคั่นด้วยจุลภาค)</p>
+
+                        <h3>การทำงานของสไลด์</h3>
+                        <ul>
+                            <li>ชนิดสื่อดูจากนามสกุลไฟล์: <code>.mp4</code> เป็นวิดีโอ, <code>.jpg .png .gif .webp .svg</code> เป็นรูป, ลิงก์ <code>http(s)://</code> อื่นเป็นหน้าเว็บ</li>
+                            <li>แต่ละสไลด์แสดงตามเวลา <code>display_duration</code> (วินาที) ถ้าไม่กำหนดใช้ 7 วินาที วิดีโอเปลี่ยนเมื่อเล่นจบหรือครบเวลา</li>
+                            <li>แสดงเฉพาะสไลด์ที่อยู่ในช่วง <code>start_date</code> ถึง <code>end_date</code> ของวันนี้ (ว่าง = ไม่จำกัด)</li>
+                            <li>ไฟล์สื่อที่ระบุเป็นชื่อไฟล์ลอย ๆ ระบบหาในโฟลเดอร์ <code>Uploads/</code></li>
+                            <li>หน้าโหลดสไลด์ใหม่เองทุก 5 นาที เมื่อเพิ่มหรือแก้สไลด์แล้วจึงขึ้นภายใน 5 นาที</li>
+                            <li>กดปุ่ม <b>Space</b> เพื่อหยุดชั่วคราว/เล่นต่อ</li>
+                            <li>เวลาและเหตุการณ์ตามเวลาอิงจาก API เวลา (โซน Asia/Bangkok) ถ้าเรียกไม่ได้จะใช้เวลาเครื่อง Pi</li>
+                        </ul>
+                        <h3>เหตุการณ์ตามเวลา (เฉพาะหน้าที่ระบุว่า "มีเพลงชาติและรูปวันศุกร์")</h3>
+                        <ul>
+                            <li><b>08:00 น.</b> เล่นวิดีโอเพลงชาติ (<code>เพลงชาติไทย.mp4</code>) จบแล้วกลับสไลด์เดิม</li>
+                            <li><b>ทุกวันศุกร์ 10:45–10:59 น.</b> แสดงรูปพิเศษ (<code>PIKA PIKA.jpg</code>) ค้างไว้ แล้วเล่นสไลด์ถัดไป</li>
+                        </ul>
+                    </section>
+
+                    <section class="card" id="db" data-s>
+                        <h2><span class="n">6</span>ข้อมูลสไลด์ในฐานข้อมูล</h2>
+                        <p>เก็บในตาราง <code>information_improvement_file_path</code> (PostgreSQL) เพิ่ม/แก้ข้อมูลผ่าน pgAdmin หรือหน้าเพิ่มข้อมูล หน้าสไลด์จะดึงข้อมูลใหม่เองภายใน 5 นาที</p>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>คอลัมน์</th><th>ความหมาย</th></tr>
+                            <tr><td><code>type_slide</code></td><td>ชุดสไลด์ เช่น MAGNET1, MAGNET2, MAGNET3</td></tr>
+                            <tr><td><code>category</code></td><td>หมวดหมู่</td></tr>
+                            <tr><td><code>title</code> / <code>description</code></td><td>หัวข้อ / คำอธิบาย</td></tr>
+                            <tr><td><code>file_path</code></td><td>ชื่อไฟล์ใน <code>Uploads/</code> หรือลิงก์ <code>http(s)://...</code></td></tr>
+                            <tr><td><code>display_duration</code></td><td>ระยะเวลาแสดง (วินาที)</td></tr>
+                            <tr><td><code>start_date</code> / <code>end_date</code></td><td>ช่วงวันที่แสดง (ว่าง = ไม่จำกัด)</td></tr>
+                        </table></div>
+                        
+                    </section>
+
+                    <section class="card" id="fix" data-s>
+                        <h2><span class="n">7</span>แก้ปัญหาที่พบบ่อย</h2>
+                        <div class="tblwrap"><table class="tbl">
+                            <tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+                            <tr><td>เปิดหน้าเว็บไม่ขึ้นเลย</td><td>เซิร์ฟเวอร์ปิดอยู่ หรือเครือข่ายขัดข้อง</td><td>เช็กว่าต่อเครือข่ายบริษัทอยู่ แล้วแจ้งผู้ดูแลระบบ</td></tr>
+                            <tr><td>แก้ข้อมูลแล้วหน้าเว็บยังเหมือนเดิม</td><td>เบราว์เซอร์จำหน้าเก่าไว้</td><td>กด Ctrl+F5</td></tr>
+                            <tr><td>หน้าสไลด์ดำ ไม่มีภาพ</td><td>ไม่มีสไลด์ตรงชุด/ช่วงวันที่ หรือไม่พบไฟล์สื่อใน <code>Uploads/</code></td><td>เช็ก <code>type_slide</code>, <code>start_date</code>/<code>end_date</code> และชื่อไฟล์ใน <code>file_path</code></td></tr>
+                            <tr><td>เพิ่มสไลด์แล้วยังไม่ขึ้นบนจอ</td><td>หน้าสไลด์โหลดรายการใหม่ทุก 5 นาที</td><td>รอ 5 นาที หรือกด F5 ที่จอนั้น</td></tr>
+                            <tr><td>ขึ้นข้อความ "โหลดสไลด์ไม่ได้"</td><td>เซิร์ฟเวอร์เชื่อมฐานข้อมูลไม่ได้</td><td>แจ้งผู้ดูแลระบบ พร้อมข้อความที่เห็นบนจอ</td></tr>
+                            <tr><td>จอบางเครื่องไม่ขึ้นบนผัง Node</td><td>IP ใน <code>devices.json</code> ไม่ครบหรือซ้ำ</td><td>ดูหัวข้อ 4 หรือแจ้งผู้ดูแล</td></tr>
+                            <tr><td>จอขึ้น Offline ทั้งที่เครื่องเปิดอยู่</td><td>พอร์ต 22 ถูกปิดหรือถูกไฟร์วอลล์กั้น หรือ Pi อยู่คนละเครือข่าย</td><td>เช็กว่า Pi เปิดและต่อเครือข่าย ถ้ายังไม่หายแจ้งผู้ดูแล/IT</td></tr>
+                            <tr><td>นาฬิกาไม่ตรง</td><td>API เวลาล่มชั่วคราว (หน้าจะใช้เวลาเครื่อง Pi แทน)</td><td>รอสักครู่ ถ้ายังผิดแจ้งผู้ดูแล</td></tr>
+                        </table></div>
+                    </section>
+
+                    <section class="card" id="safe" data-s>
+                        <h2><span class="n">8</span>ข้อควรระวัง</h2>
+                        <ul>
+                            <li>ระบบนี้<b>ยังไม่มีระบบล็อกอิน</b> ใช้ในเครือข่ายภายในเท่านั้น ห้ามเปิดสู่อินเทอร์เน็ต</li>
+                            <li>สำรองไฟล์ <code>devices.json</code> ก่อนแก้ทุกครั้ง</li>
+                            <li>ไม่ส่งรหัสผ่านหรือคีย์ลับทางแชตหรืออีเมล</li>
+                        </ul>
+                    </section>
+
+                    <section class="card" id="deploy" data-s>
+                        <h2><span class="n">9</span>สำหรับผู้ดูแลระบบ</h2>
+                        <p>ผู้ใช้ทั่วไปข้ามหัวข้อนี้ได้ ระบบถูกตั้งให้รันเองบนเซิร์ฟเวอร์แล้ว</p>
+                        <details>
+                            <summary><b>ค่าในไฟล์ <code>.env</code> และการรีสตาร์ทระบบ</b></summary>
+                            <div class="tblwrap"><table class="tbl">
+                                <tr><th>ค่า</th><th>ใช้ทำอะไร</th></tr>
+                                <tr><td><code>time</code></td><td>URL ของ API เวลา ใช้ซิงค์นาฬิกาทุกหน้า</td></tr>
+                                <tr><td><code>MONITOR_ADMIN_PASS</code></td><td>รหัสผู้ดูแลสำหรับปุ่ม "เพิ่มจอ" / "ลบ IP นี้" บนหน้า Node และการบันทึก/แก้ไข/ลบในหน้าเพิ่มข้อมูล (ไม่ตั้ง = ปิดฟีเจอร์เหล่านี้)</td></tr>
+                                <tr><td><code>MONITOR_PORT</code> / <code>MONITOR_HOST</code></td><td>พอร์ตและที่อยู่ที่ผูกฟัง (<code>0.0.0.0</code> = ให้เครื่องอื่นเข้าได้)</td></tr>
+                                <tr><td><code>MONITOR_DB_HOST</code> <code>_PORT</code> <code>_NAME</code> <code>_USER</code> <code>_PASS</code></td><td>การเชื่อมต่อ PostgreSQL สำหรับหน้าสไลด์</td></tr>
+                            </table></div>
+                            <p>แก้ <code>.env</code> หรืออัปเดต <code>server.js</code> / <code>slides-api.js</code> แล้วต้องรีสตาร์ทบริการ (หยุดแล้วเริ่มใหม่ที่ตัวที่รัน <code>node server.js</code>) ส่วน <code>devices.json</code> ไม่ต้องรีสตาร์ท</p>
+                            <p>ถ้า PowerShell ห้ามรัน <code>npm</code> ให้ใช้ <code>npm.cmd</code> เช่น <code>npm.cmd install pg</code></p>
+                        </details>
+                    </section>
+
+                    <div class="empty card" id="empty">ไม่พบหัวข้อที่ตรงกับคำค้นหา</div>
+                </div>
+
+                <aside class="card toc">
+                    <b>สารบัญ</b>
+                    <a href="#start">1 เริ่มต้นใช้งาน</a>
+                    <a href="#menu">2 เมนูทั้งหมด</a>
+                    <a href="#node">3 หน้า Node</a>
+                    <a href="#devices">4 เพิ่ม/แก้ไข IP</a>
+                    <a href="#slides">5 หน้าสไลด์ Pi</a>
+                    <a href="#db">6 ฐานข้อมูลสไลด์</a>
+                    <a href="#fix">7 แก้ปัญหา</a>
+                    <a href="#safe">8 ข้อควรระวัง</a>
+                    <a href="#deploy">9 สำหรับผู้ดูแล</a>
+                </aside>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    document.querySelectorAll('.tbl').forEach(function (t) {
+        var h = [].map.call(t.querySelectorAll('tr:first-child th'), function (x) { return x.textContent.trim(); });
+        t.querySelectorAll('tr').forEach(function (r) { [].forEach.call(r.querySelectorAll('td'), function (c, i) { if (i > 0 && h.length > 2 && h[i]) c.setAttribute('data-label', h[i]); }); });
+    });
+    // คลิกสารบัญแล้วเลื่อนไปหัวข้อโดยไม่เติม #ชื่อหัวข้อ ท้าย URL
+    document.querySelectorAll('.toc a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            var t = document.getElementById(a.getAttribute('href').slice(1));
+            if (!t) return;
+            e.preventDefault();
+            t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+    var q = document.getElementById('q'), secs = [].slice.call(document.querySelectorAll('[data-s]')), empty = document.getElementById('empty');
+    q.addEventListener('input', function () {
+        var t = q.value.trim().toLowerCase(), shown = 0;
+        secs.forEach(function (s) {
+            var ok = !t || s.textContent.toLowerCase().indexOf(t) !== -1;
+            s.classList.toggle('hide', !ok);
+            if (ok) shown++;
+        });
+        empty.style.display = shown ? 'none' : 'block';
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการจอ Pi</title>
+    <style>
+        :root {
+            --sidebar: #0f1a36; --sidebar-card: #16264a; --blue: #2d5af0; --blue-soft: #eef3ff; --blue-line: #c7d6fb;
+            --bg: #f5f6fa; --border: #e6e9f0; --text: #1b2437; --muted: #8a94a6;
+            --green: #0f7a52; --amber: #a35f00; --red: #c0392b;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: "Prompt", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+        svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+        .app { min-height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+        .main { min-width: 0; }
+
+        .sidebar { background: var(--sidebar); color: #aab5cb; padding: 0 12px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .brand { height: 70px; padding: 0 6px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: .2px; text-decoration: none; }
+        .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: #3568f2; display: grid; place-items: center; color: #fff; }
+        .brand-icon svg.i { width: 17px; height: 17px; }
+        .nav-label { color: #7d89a3; font-size: 10px; margin: 2px 8px 10px; letter-spacing: .4px; text-transform: uppercase; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { height: 38px; display: flex; align-items: center; gap: 11px; padding: 0 12px; color: #aab5cb; text-decoration: none; border-radius: 7px; font-size: 13px; transition: background .15s, color .15s; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a svg.i { width: 16px; height: 16px; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-bottom { margin-top: auto; }
+        .sidebar-status { background: var(--sidebar-card); border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #9fb0cf; }
+        .sidebar-status strong { display: flex; align-items: center; gap: 8px; color: #7de0b0; font-weight: 600; font-size: 12px; margin-bottom: 8px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+        .version { margin: 12px 6px 0; color: #70809f; font-size: 10px; }
+
+        .topbar { height: 70px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+        .topbar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+        .search { position: relative; width: 300px; }
+        .search svg.i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d8aa3; }
+        .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px 0 42px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .search input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+
+        .topbar .pw { position: relative; width: 300px; }
+        .topbar .pw input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: #f3f5f9; padding: 0 14px; font: inherit; font-size: 13px; color: var(--text); outline: none; }
+        .topbar .pw input:focus { box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+
+        .content { padding: 24px 32px 32px; max-width: 1400px; }
+        .head { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+        .eyebrow { color: var(--blue); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+        .title { margin: 0 0 8px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+        .head p { margin: 0; color: var(--muted); font-size: 14px; }
+        .btn { height: 46px; padding: 0 28px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+        .btn-primary { background: var(--blue); border: 1px solid var(--blue); color: #fff; }
+        .btn-primary:hover { background: #204ad6; }
+        .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+        .btn-ghost { background: #fff; border: 1px solid var(--border); color: var(--text); }
+        .btn-ghost:hover { background: #f3f5f9; }
+        .btn-danger { background: #fff; border: 1px solid #f1c4c4; color: var(--red); }
+        .btn-danger:hover { background: #fde7e7; }
+
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
+        .msg { min-height: 20px; margin: 0 0 12px; font-size: 13px; color: var(--green); }
+        .msg.err { color: var(--red); }
+        .tblwrap { overflow-x: auto; }
+        .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
+        .tbl th { text-align: left; background: #f4f6fb; font-weight: 600; }
+        .tbl th, .tbl td { padding: 10px 12px; border: 1px solid var(--border); vertical-align: middle; }
+        .tbl input, .tbl select { width: 100%; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text); }
+        .tbl input:focus, .tbl select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(45,90,240,.12); }
+        .tbl small { color: var(--muted); }
+        .acts { display: flex; gap: 8px; flex-wrap: nowrap; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; background: #fdecea; color: var(--red); }
+        .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .pill.ok { background: #e3f6ed; color: var(--green); }
+        .empty { text-align: center; color: var(--muted); padding: 28px 12px !important; }
+        @media (max-width: 760px) {
+            .app { grid-template-columns: minmax(0, 1fr); }
+            .topbar { padding: 0 16px; gap: 10px; } .topbar .pw { width: 180px; }
+            .content { padding: 18px 16px 28px; } .title { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5H9l2 2.5h7.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-node" viewBox="0 0 24 24"><path d="M8 5l1.5 2.5M16 5l-1.5 2.5"/><path d="M6.5 14a5.5 5.5 0 0111 0v1.5a5.5 5.5 0 01-11 0z"/><path d="M12 9v12M3.5 14H6.5M17.5 14h3"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.4 2.4 0 114 1.7c-.8.7-1.6 1.1-1.6 2.3M12 16.8v.1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+    </defs>
+</svg>
+
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="/Index.html">
+            <span class="brand-icon"><svg class="i"><use href="#i-monitor"/></svg></span>
+            <span>MONITOR</span>
+        </a>
+        <div class="nav-label">Content Management</div>
+        <nav class="nav">
+            <a href="/Index.html"><svg class="i"><use href="#i-grid"/></svg>ภาพรวม</a>
+            <a href="/Uploads/Upload.html"><svg class="i"><use href="#i-folder"/></svg>Uploads</a>
+            <a href="/Digital-Clock/Digital-Clock.html"><svg class="i"><use href="#i-clock"/></svg>Digital-Clock</a>
+            <a href="/Digital-Information/Digital-Information.html"><svg class="i"><use href="#i-doc"/></svg>Digital-Information</a>
+            <a href="/Input_information/Input_information.html"><svg class="i"><use href="#i-plus"/></svg>เพิ่มข้อมูล</a>
+            <a href="/Node/Node.html"><svg class="i"><use href="#i-node"/></svg>Node</a>
+            <a href="/kiosk" class="active"><svg class="i"><use href="#i-node"/></svg>จัดการจอ Pi</a>
+            <a href="/manual"><svg class="i"><use href="#i-help"/></svg>คู่มือการใช้งาน</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-status">
+                <strong><span class="dot"></span>ระบบพร้อมใช้งาน</strong>
+                เชื่อมต่อจอแสดงผลแล้ว
+            </div>
+            <div class="version">Monitor CMS</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1>จัดการจอ Pi</h1>
+            <div class="pw"><input type="password" id="pw" placeholder="รหัสผู้ดูแล" autocomplete="off"></div>
+        </header>
+
+        <div class="content">
+            <div class="head">
+                <div>
+                    <div class="eyebrow">Raspberry Pi Kiosk</div>
+                    <h2 class="title">จัดการจอ Raspberry Pi</h2>
+                    <p>Pi เครื่องใหม่จะโผล่ในตารางเองเมื่อเปิดเครื่อง เลือกหน้าสไลด์แล้วกดบันทึก จอจะเปลี่ยนภายในประมาณ 10 วินาที</p>
+                </div>
+                <button class="btn btn-primary" id="load" type="button"><svg class="i"><use href="#i-search"/></svg>โหลดรายการ</button>
+            </div>
+
+            <div class="card">
+                <div class="msg" id="msg" role="status"></div>
+                <div class="tblwrap"><table class="tbl">
+                    <thead><tr><th>MAC / IP</th><th>ชื่อ</th><th>หน้าสไลด์</th><th>ชุดสไลด์ (type)</th><th>สถานะ</th><th></th></tr></thead>
+                    <tbody id="rows"><tr><td colspan="6" class="empty">ใส่รหัสผู้ดูแลที่มุมขวาบน แล้วกด "โหลดรายการ"</td></tr></tbody>
+                </table></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let pw = ''; try { pw = sessionStorage.getItem('kpw') || ''; } catch (e) {}
+$('pw').value = pw;
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = 'msg' + (bad ? ' err' : ''); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, body) {
+    const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+        headers: Object.assign({ 'X-Admin-Pass': $('pw').value }, body ? { 'Content-Type': 'application/json' } : {}),
+        body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) throw new Error(j.message || ('HTTP ' + r.status));
+    return j;
+}
+async function load() {
+    try {
+        try { sessionStorage.setItem('kpw', $('pw').value); } catch (e) {}
+        const j = await api('/api/kiosk/list');
+        $('rows').innerHTML = j.devices.length ? j.devices.map(d => `<tr data-mac="${esc(d.mac)}">
+            <td><code>${esc(d.mac)}</code><br><small>${esc(d.ip)}</small></td>
+            <td><input class="n" value="${esc(d.name)}" maxlength="80" aria-label="ชื่อ"></td>
+            <td><select class="p" aria-label="หน้าสไลด์"><option value="">— ยังไม่ผูก —</option>${j.pages.map(p => `<option${p === d.slide_page_path ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></td>
+            <td><input class="t" value="${esc(d.slide_type)}" placeholder="เช่น MAGNET1,MAGNET2" aria-label="ชุดสไลด์"></td>
+            <td>${d.slide_page_path ? '<span class="pill ok"><i></i>ผูกแล้ว</span>' : '<span class="pill"><i></i>รอผูก</span>'}<br><small>${esc((d.last_seen || '').replace('T', ' ').slice(0, 19))}</small></td>
+            <td><div class="acts"><button class="btn btn-sm shot" type="button">ดูจอ</button><button class="btn btn-primary btn-sm s" type="button">บันทึก</button><button class="btn btn-danger btn-sm del" type="button">ลบ</button></div></td></tr>`).join('')
+            : '<tr><td colspan="6" class="empty">ยังไม่มี Pi ลงทะเบียน — เปิด Pi เครื่องที่ติดตั้ง kiosk-controller แล้วกดโหลดรายการอีกครั้ง</td></tr>';
+        say('โหลดแล้ว ' + j.devices.length + ' เครื่อง');
+    } catch (e) { say(e.message, true); }
+}
+$('load').onclick = load;
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+
+let shotTimer = null, shotUrl = '';
+function closeShot() { clearInterval(shotTimer); shotTimer = null; const m = $('shotbox'); if (m) m.remove(); if (shotUrl) { URL.revokeObjectURL(shotUrl); shotUrl = ''; } }
+async function grab(mac, img, st) {
+    try {
+        const r = await fetch('/api/kiosk/screenshot?mac=' + encodeURIComponent(mac) + '&t=' + Date.now(), { cache: 'no-store', headers: { 'X-Admin-Pass': $('pw').value } });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || ('HTTP ' + r.status)); }
+        const u = URL.createObjectURL(await r.blob()); img.src = u; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = u;
+        st.textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH'); st.style.color = '';
+    } catch (e) { st.textContent = e.message; st.style.color = '#c0392b'; }
+}
+function openShot(mac, name) {
+    closeShot();
+    const m = document.createElement('div'); m.id = 'shotbox';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,30,.6);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px';
+    m.innerHTML = '<div style="background:#fff;border-radius:12px;padding:14px;max-width:min(960px,100%);width:100%"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px"><b>' + esc(name) + '</b><span id="shotst" style="font-size:12px;color:#667"></span><button class="btn btn-sm" id="shotx" type="button">ปิด</button></div><img id="shotimg" alt="ภาพหน้าจอ" style="width:100%;border-radius:6px;background:#111;min-height:120px"></div>';
+    document.body.appendChild(m);
+    m.onclick = e => { if (e.target === m) closeShot(); }; $('shotx').onclick = closeShot;
+    const go = () => grab(mac, $('shotimg'), $('shotst')); go(); shotTimer = setInterval(go, 4000);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeShot(); });
+$('rows').onclick = async e => {
+    const tr = e.target.closest('tr[data-mac]'); if (!tr) return;
+    const mac = tr.dataset.mac;
+    try {
+        if (e.target.closest('.shot')) return openShot(mac, tr.querySelector('.n').value);
+        if (e.target.closest('.s')) {
+            await api('/api/kiosk/assign', { mac, name: tr.querySelector('.n').value, slide_page_path: tr.querySelector('.p').value, slide_type: tr.querySelector('.t').value });
+            say('บันทึกแล้ว'); load();
+        }
+        const del = e.target.closest('.del');
+        if (del) {
+            if (del.dataset.sure) { await api('/api/kiosk/delete', { mac }); say('ลบแล้ว'); load(); }
+            else { del.dataset.sure = 1; del.textContent = 'กดอีกครั้งเพื่อยืนยัน'; setTimeout(() => { del.textContent = 'ลบ'; delete del.dataset.sure; }, 4000); }
+        }
+    } catch (err) { say(err.message, true); }
+};
+if ($('pw').value) load();
+</script>
+</body>
+</html>
