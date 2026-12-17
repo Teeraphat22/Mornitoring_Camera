@@ -57,7 +57,7 @@ const ENV = {};
         const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*?)\s*$/);
         if (!m) return;
         const key = m[1].toLowerCase();
-        if (!allowed.has(key)) { skipped.push(m[1]); return; }
+        if (!allowed.has(key)) { if (!/^monitor_db_/.test(key)) skipped.push(m[1]); return; }   // MONITOR_DB_* อ่านโดย db.js เอง ไม่ต้องเตือน
         let v = m[2];
         if (v.length >= 2 && ((v[0] === '"' && v.endsWith('"')) || (v[0] === "'" && v.endsWith("'")))) v = v.slice(1, -1);
         else v = v.replace(/\s+#.*$/, '');
