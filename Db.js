@@ -124,6 +124,43 @@ IF COL_LENGTH(N'${TABLE}', N'deleted_by') IS NULL
     ALTER TABLE ${TABLE} ADD deleted_by NVARCHAR(100) NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_slide_type_date' AND object_id = OBJECT_ID(N'${TABLE}'))
     CREATE INDEX idx_slide_type_date ON ${TABLE} (type_slide, start_date, end_date);
+
+IF OBJECT_ID(N'dbo.cms_users', N'U') IS NULL
+CREATE TABLE dbo.cms_users (
+    id              INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    username        NVARCHAR(50)  NOT NULL CONSTRAINT UQ_cms_users_username UNIQUE,
+    display_name    NVARCHAR(100) NULL,
+    password_hash   VARCHAR(255)  NOT NULL,
+    role            VARCHAR(20)   NOT NULL CONSTRAINT DF_cms_users_role DEFAULT 'user',
+    is_active       BIT           NOT NULL CONSTRAINT DF_cms_users_active DEFAULT 1,
+    failed_attempts INT           NOT NULL CONSTRAINT DF_cms_users_fails DEFAULT 0,
+    locked_until    DATETIME2(0)  NULL,
+    last_login_at   DATETIME2(0)  NULL,
+    last_login_ip   VARCHAR(45)   NULL,
+    created_at      DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_users_created DEFAULT SYSDATETIME(),
+    updated_at      DATETIME2(0)  NULL
+);
+IF OBJECT_ID(N'dbo.cms_sessions', N'U') IS NULL
+CREATE TABLE dbo.cms_sessions (
+    token_hash CHAR(64)      NOT NULL PRIMARY KEY,
+    user_id    INT           NOT NULL CONSTRAINT FK_cms_sessions_user REFERENCES dbo.cms_users(id) ON DELETE CASCADE,
+    created_at DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_sessions_created DEFAULT SYSDATETIME(),
+    expires_at DATETIME2(0)  NOT NULL,
+    ip         VARCHAR(45)   NULL,
+    user_agent NVARCHAR(200) NULL
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_cms_sessions_expires' AND object_id = OBJECT_ID(N'dbo.cms_sessions'))
+    CREATE INDEX idx_cms_sessions_expires ON dbo.cms_sessions (expires_at);
+IF OBJECT_ID(N'dbo.cms_login_log', N'U') IS NULL
+CREATE TABLE dbo.cms_login_log (
+    id         BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    username   NVARCHAR(50)  NULL,
+    user_id    INT           NULL,
+    success    BIT           NOT NULL,
+    ip         VARCHAR(45)   NULL,
+    user_agent NVARCHAR(200) NULL,
+    created_at DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_login_log_created DEFAULT SYSDATETIME()
+);
 `;
 let schemaP = null;
 function ensureSchema() {
@@ -205,4 +242,62 @@ async function softDelete(id, by) {
     return r.rowsAffected[0] || 0;
 }
 
-module.exports = { ensureSchema, slideRows, listItems, getItem, getFilePath, insertItems, updateItem, softDelete, SCHEMA_SQL };
+// ---------------------------------------------------------------- ผู้ใช้ / เซสชัน (ระบบล็อกอิน)
+const U_COLS = 'id, username, display_name, password_hash, role, is_active, failed_attempts, locked_until';
+async function userByName(username) {
+    await ensureSchema();
+    const r = await run(`SELECT ${U_COLS} FROM dbo.cms_users WHERE username = @u`, { u: ['NVarChar', username] });
+    return r.recordset[0] || null;
+}
+async function countUsers() {
+    await ensureSchema();
+    return (await run('SELECT COUNT(*) AS n FROM dbo.cms_users')).recordset[0].n;
+}
+async function listUsers() {
+    await ensureSchema();
+    return (await run(`SELECT id, username, display_name, role, is_active, failed_attempts, locked_until, CONVERT(varchar(19), last_login_at, 120) AS last_login_at, last_login_ip FROM dbo.cms_users ORDER BY id`)).recordset;
+}
+async function createUser(username, displayName, passwordHash, role) {
+    await ensureSchema();
+    await run('INSERT INTO dbo.cms_users (username, display_name, password_hash, role) VALUES (@u, @d, @h, @r)',
+        { u: ['NVarChar', username], d: ['NVarChar', displayName || null], h: ['VarChar', passwordHash], r: ['VarChar', role] });
+}
+async function setPassword(id, passwordHash) {
+    await ensureSchema();
+    await run('UPDATE dbo.cms_users SET password_hash = @h, failed_attempts = 0, locked_until = NULL, updated_at = SYSDATETIME() WHERE id = @id', { id: ['Int', id], h: ['VarChar', passwordHash] });
+}
+async function setActive(id, active) {
+    await ensureSchema();
+    await run('UPDATE dbo.cms_users SET is_active = @a, failed_attempts = 0, locked_until = NULL, updated_at = SYSDATETIME() WHERE id = @id', { id: ['Int', id], a: ['Bit', active ? 1 : 0] });
+    if (!active) await run('DELETE FROM dbo.cms_sessions WHERE user_id = @id', { id: ['Int', id] });
+}
+async function failLogin(id, maxFails, lockMin) {
+    await run(`UPDATE dbo.cms_users
+                  SET failed_attempts = CASE WHEN failed_attempts + 1 >= @m THEN 0 ELSE failed_attempts + 1 END,
+                      locked_until    = CASE WHEN failed_attempts + 1 >= @m THEN DATEADD(minute, @l, SYSDATETIME()) ELSE locked_until END
+                WHERE id = @id`, { id: ['Int', id], m: ['Int', maxFails], l: ['Int', lockMin] });
+}
+async function okLogin(id, ip) {
+    await run('UPDATE dbo.cms_users SET failed_attempts = 0, locked_until = NULL, last_login_at = SYSDATETIME(), last_login_ip = @ip WHERE id = @id', { id: ['Int', id], ip: ['VarChar', ip] });
+}
+async function logLogin(username, userId, ok, ip, ua) {
+    try { await run('INSERT INTO dbo.cms_login_log (username, user_id, success, ip, user_agent) VALUES (@u, @id, @ok, @ip, @ua)',
+        { u: ['NVarChar', username], id: ['Int', userId], ok: ['Bit', ok ? 1 : 0], ip: ['VarChar', ip], ua: ['NVarChar', ua] }); } catch (e) { /* บันทึกประวัติไม่ได้ไม่ควรทำให้ล็อกอินล้ม */ }
+}
+async function createSession(hash, userId, hours, ip, ua) {
+    await run('DELETE FROM dbo.cms_sessions WHERE expires_at < SYSDATETIME()');          // เก็บกวาดเซสชันหมดอายุ
+    await run('INSERT INTO dbo.cms_sessions (token_hash, user_id, expires_at, ip, user_agent) VALUES (@t, @u, DATEADD(hour, @h, SYSDATETIME()), @ip, @ua)',
+        { t: ['Char', hash], u: ['Int', userId], h: ['Int', hours], ip: ['VarChar', ip], ua: ['NVarChar', ua] });
+}
+async function sessionUser(hash) {
+    await ensureSchema();
+    const r = await run(`SELECT u.id, u.username, u.display_name, u.role
+                           FROM dbo.cms_sessions s JOIN dbo.cms_users u ON u.id = s.user_id
+                          WHERE s.token_hash = @t AND s.expires_at > SYSDATETIME() AND u.is_active = 1`, { t: ['Char', hash] });
+    return r.recordset[0] || null;
+}
+async function deleteSession(hash) { await run('DELETE FROM dbo.cms_sessions WHERE token_hash = @t', { t: ['Char', hash] }); }
+async function deleteUserSessions(userId, exceptHash) { await run('DELETE FROM dbo.cms_sessions WHERE user_id = @u AND token_hash <> @t', { u: ['Int', userId], t: ['Char', exceptHash || ''] }); }
+
+module.exports = { ensureSchema, slideRows, listItems, getItem, getFilePath, insertItems, updateItem, softDelete, SCHEMA_SQL,
+    userByName, countUsers, listUsers, createUser, setPassword, setActive, failLogin, okLogin, logLogin, createSession, sessionUser, deleteSession, deleteUserSessions };

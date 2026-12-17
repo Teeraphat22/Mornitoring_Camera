@@ -48,4 +48,41 @@ IF COL_LENGTH(N'dbo.information_improvement_file_path', N'deleted_by') IS NULL
     ALTER TABLE dbo.information_improvement_file_path ADD deleted_by NVARCHAR(100) NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_slide_type_date' AND object_id = OBJECT_ID(N'dbo.information_improvement_file_path'))
     CREATE INDEX idx_slide_type_date ON dbo.information_improvement_file_path (type_slide, start_date, end_date);
+
+IF OBJECT_ID(N'dbo.cms_users', N'U') IS NULL
+CREATE TABLE dbo.cms_users (
+    id              INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    username        NVARCHAR(50)  NOT NULL CONSTRAINT UQ_cms_users_username UNIQUE,
+    display_name    NVARCHAR(100) NULL,
+    password_hash   VARCHAR(255)  NOT NULL,
+    role            VARCHAR(20)   NOT NULL CONSTRAINT DF_cms_users_role DEFAULT 'user',
+    is_active       BIT           NOT NULL CONSTRAINT DF_cms_users_active DEFAULT 1,
+    failed_attempts INT           NOT NULL CONSTRAINT DF_cms_users_fails DEFAULT 0,
+    locked_until    DATETIME2(0)  NULL,
+    last_login_at   DATETIME2(0)  NULL,
+    last_login_ip   VARCHAR(45)   NULL,
+    created_at      DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_users_created DEFAULT SYSDATETIME(),
+    updated_at      DATETIME2(0)  NULL
+);
+IF OBJECT_ID(N'dbo.cms_sessions', N'U') IS NULL
+CREATE TABLE dbo.cms_sessions (
+    token_hash CHAR(64)      NOT NULL PRIMARY KEY,
+    user_id    INT           NOT NULL CONSTRAINT FK_cms_sessions_user REFERENCES dbo.cms_users(id) ON DELETE CASCADE,
+    created_at DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_sessions_created DEFAULT SYSDATETIME(),
+    expires_at DATETIME2(0)  NOT NULL,
+    ip         VARCHAR(45)   NULL,
+    user_agent NVARCHAR(200) NULL
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_cms_sessions_expires' AND object_id = OBJECT_ID(N'dbo.cms_sessions'))
+    CREATE INDEX idx_cms_sessions_expires ON dbo.cms_sessions (expires_at);
+IF OBJECT_ID(N'dbo.cms_login_log', N'U') IS NULL
+CREATE TABLE dbo.cms_login_log (
+    id         BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    username   NVARCHAR(50)  NULL,
+    user_id    INT           NULL,
+    success    BIT           NOT NULL,
+    ip         VARCHAR(45)   NULL,
+    user_agent NVARCHAR(200) NULL,
+    created_at DATETIME2(0)  NOT NULL CONSTRAINT DF_cms_login_log_created DEFAULT SYSDATETIME()
+);
 GO

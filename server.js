@@ -50,7 +50,7 @@ const ENV = {};
     let text;
     try { text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''); }
     catch (e) { console.warn('[env] ไม่พบไฟล์ ' + file + ' — จะใช้ค่าเริ่มต้น และ /api/time จะใช้ไม่ได้'); return; }
-    const allowed = new Set(['time', 'monitor_port', 'monitor_host', 'monitor_admin_pass', 'monitor_debug', 'monitor_hide_path', 'monitor_pi_token', 'monitor_pi_port']);
+    const allowed = new Set(['time', 'monitor_port', 'monitor_host', 'monitor_admin_pass', 'monitor_debug', 'monitor_hide_path', 'monitor_pi_token', 'monitor_pi_port', 'monitor_require_login', 'monitor_session_hours', 'monitor_cookie_secure']);
     const skipped = [];
     text.split(/\r?\n/).forEach(line => {
         if (/^\s*#/.test(line)) return;
@@ -63,7 +63,7 @@ const ENV = {};
         else v = v.replace(/\s+#.*$/, '');
         ENV[key] = v;
     });
-    if (skipped.length) console.log('[env] ข้ามคีย์ใน .env ที่ระบบนี้ไม่ใช้: ' + skipped.join(', ') + '  (อ่านเฉพาะ time, MONITOR_PORT, MONITOR_HOST, MONITOR_ADMIN_PASS, MONITOR_DEBUG, MONITOR_HIDE_PATH, MONITOR_PI_TOKEN, MONITOR_PI_PORT)');
+    if (skipped.length) console.log('[env] ข้ามคีย์ใน .env ที่ระบบนี้ไม่ใช้: ' + skipped.join(', ') + '  (อ่านเฉพาะ time, MONITOR_PORT, MONITOR_HOST, MONITOR_ADMIN_PASS, MONITOR_DEBUG, MONITOR_HIDE_PATH, MONITOR_PI_TOKEN, MONITOR_PI_PORT, MONITOR_REQUIRE_LOGIN, MONITOR_SESSION_HOURS, MONITOR_COOKIE_SECURE)');
 })();
 
 // ---------------------------------------------------------------- พอร์ต / โฮสต์
@@ -416,7 +416,9 @@ const MIME = {
     '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8'
 };
 // ไฟล์ที่ห้ามเสิร์ฟ (อยู่ที่รากโฟลเดอร์)
-const PRIVATE = new Set(['server.js', 'kiosk-api.js', 'slides-api.js', 'input-api.js', 'db.js', 'devices.json', 'package.json', 'package-lock.json']);
+let authApi = null;
+try { authApi = require('./auth-api'); } catch (e) { console.warn('[auth] ไม่พบ auth-api.js — ปิดระบบล็อกอิน'); }
+const PRIVATE = new Set(['server.js', 'kiosk-api.js', 'slides-api.js', 'input-api.js', 'auth-api.js', 'create-user.js', 'schema.sql', 'db.js', 'devices.json', 'package.json', 'package-lock.json']);
 
 // ---------------------------------------------------------------- ปุ่มแฮมเบอร์เกอร์ (ฝังให้ทุกหน้า .html อัตโนมัติ)
 // ฟังก์ชันนี้ถูกแปลงเป็นข้อความแล้วแทรกก่อน </body> ของทุกหน้า HTML ที่เสิร์ฟ — ไม่ต้องแก้ไฟล์ HTML และไม่ต้องมีไฟล์ .js แยก
@@ -621,6 +623,32 @@ function clientPwEye() {
     }
     try { Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]'), wire); } catch (e) {}
 }
+function clientAuthChip() {
+    // แสดงชื่อผู้ใช้ที่ล็อกอินอยู่ + ปุ่มออกจากระบบ ท้าย Sidebar (ไม่แสดงถ้ายังไม่ล็อกอิน)
+    try {
+        var sb = document.querySelector('.sidebar');
+        if (!sb || window.__authChip || /^\/login/i.test(location.pathname)) return;
+        window.__authChip = true;
+        fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.user) return;
+            var box = document.createElement('div');
+            box.style.cssText = 'margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#c9d3e8;font-size:12px;display:flex;align-items:center;gap:8px;justify-content:space-between';
+            var nm = document.createElement('span');
+            nm.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+            nm.textContent = j.user.display_name || j.user.username; nm.title = j.user.username + ' (' + j.user.role + ')';
+            var out = document.createElement('button');
+            out.type = 'button'; out.textContent = 'ออก'; out.title = 'ออกจากระบบ';
+            out.style.cssText = 'flex:none;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:6px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer';
+            out.onclick = function () {
+                out.disabled = true;
+                fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: '{}' })
+                    .then(function () { (window.top || window).location.href = '/Login.html'; });
+            };
+            box.appendChild(nm); box.appendChild(out);
+            (sb.querySelector('.sidebar-bottom') || sb).appendChild(box);
+        }).catch(function () {});
+    } catch (e) {}
+}
 function clientSidebarAnim() {
     // แถบสีน้ำเงินของเมนูที่เลือกอยู่ "เลื่อน" จากตำแหน่งเมนูของหน้าก่อนหน้า มายังเมนูของหน้านี้
     try {
@@ -663,6 +691,7 @@ function clientSidebarAnim() {
     } catch (e) {}
 }
 const PW_EYE = '<script>(' + clientPwEye.toString() + ')();</script>\n';
+const AUTH_CHIP = '<script>(' + clientAuthChip.toString() + ')();</script>\n';
 const SB_ANIM = '<script>(' + clientSidebarAnim.toString() + ')();</script>\n';
 const NAV_HOOK = '<script>(' + clientNavHook.toString() + ')();</script>\n';
 const SIDEBAR_SNIPPET = '<script>(' + clientSidebarToggle.toString() + ')();</script>\n';
@@ -724,7 +753,7 @@ function injectSidebar(html) {
     html = injectBranding(html);
     if (framed && HIDE_PATH) html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + '\n' + FRAME_GUARD) : FRAME_GUARD + html;
     const i = html.toLowerCase().lastIndexOf('</body>');
-    const snip = TITLE_LOCK + SIDEBAR_SNIPPET + NAV_HOOK + SB_ANIM + PW_EYE;
+    const snip = TITLE_LOCK + SIDEBAR_SNIPPET + NAV_HOOK + SB_ANIM + PW_EYE + AUTH_CHIP;
     return i < 0 ? html + snip : html.slice(0, i) + snip + html.slice(i);
 }
 
@@ -765,6 +794,7 @@ function serveStatic(pathname, req, res) {
         res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': body.length, 'Cache-Control': 'no-cache' });
         return res.end(req.method === 'HEAD' ? undefined : body);
     }
+    if (/^\/login\/?$/i.test(rel)) rel = '/Login.html';
     // URL สั้น: /manual (หรือ /Manual) → หน้าคู่มือ Manual/Manual.html (ไม่เปลี่ยน URL บนแถบที่อยู่)
     if (/^\/manual\/$/i.test(rel)) { res.writeHead(302, { Location: '/manual' }); return res.end(); }
     if (/^\/manual$/i.test(rel)) rel = '/Manual/Manual.html';
@@ -943,10 +973,16 @@ async function handleAddDevice(req, res) {
     }
 }
 
+if (authApi) authApi.init({ sendJson, readBody, httpError, env: ENV });
+
 const server = http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, 'http://localhost');
-        if (url.pathname === '/__ver') return sendJson(res, { ok: true, navHook: 'v12-pw-eye', kiosk: !!kioskApi });
+        if (url.pathname === '/__ver') return sendJson(res, { ok: true, navHook: 'v13-login', kiosk: !!kioskApi, login: !!authApi && authApi.required() });
+        if (authApi) {
+            if (await authApi.handle(req, res, url)) return;
+            if (await authApi.gate(req, res, url)) return;       // ถ้าเปิด MONITOR_REQUIRE_LOGIN=1 และยังไม่ล็อกอิน → เด้งไป /Login.html หรือ 401
+        }
         if (url.pathname === '/api/information/screens' && req.method === 'GET') return sendJson(res, { ok: true, screens: kioskApi ? kioskApi.screens(config.devices) : [] });
         if (url.pathname === '/api/information') return inputApi.handle(req, res, url, {
             adminGate,
